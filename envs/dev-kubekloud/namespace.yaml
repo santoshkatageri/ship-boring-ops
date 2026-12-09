@@ -5,6 +5,7 @@ metadata:
   labels:
     app.kubernetes.io/part-of: public-gists-parser
     kubenivarak.io/environment: dev-kubekloud
+    kubenivarak.io/role: development
     # The workload satisfies the restricted Pod Security Standard: non-root,
     # no privilege escalation, all capabilities dropped, RuntimeDefault seccomp.
     pod-security.kubernetes.io/enforce: restricted

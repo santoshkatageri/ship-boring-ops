@@ -7,10 +7,11 @@ metadata:
   labels:
     app.kubernetes.io/name: public-gists-parser
     kubenivarak.io/environment: prod-gcp
+    kubenivarak.io/role: disaster-recovery
 spec:
   ingressClassName: nginx
   rules:
-    - host: gists-prod-gcp.example.com
+    - host: gists-dr-gcp.example.com
       http:
         paths:
           - path: /

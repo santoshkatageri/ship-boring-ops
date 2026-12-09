@@ -6,6 +6,7 @@ metadata:
   labels:
     app.kubernetes.io/name: public-gists-parser
     kubenivarak.io/environment: prod-gcp
+    kubenivarak.io/role: disaster-recovery
 spec:
   type: ClusterIP
   selector:

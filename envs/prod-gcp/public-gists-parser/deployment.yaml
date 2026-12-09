@@ -1,5 +1,5 @@
-# Deliberately over-provisioned in prod-gcp: this is the workload the FinOps
-# specialist is expected to rightsize through an approved pull request.
+# Disaster-recovery site: held at one replica as a warm standby. Promote by
+# raising replicas to 3 and pointing DNS here; see PROMOTION.md.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -10,8 +10,9 @@ metadata:
     app.kubernetes.io/part-of: public-gists-parser
     app.kubernetes.io/component: api
     kubenivarak.io/environment: prod-gcp
+    kubenivarak.io/role: disaster-recovery
 spec:
-  replicas: 3
+  replicas: 1
   revisionHistoryLimit: 5
   selector:
     matchLabels:
@@ -22,6 +23,7 @@ spec:
         app.kubernetes.io/name: public-gists-parser
         app.kubernetes.io/component: api
         kubenivarak.io/environment: prod-gcp
+        kubenivarak.io/role: disaster-recovery
     spec:
       securityContext:
         runAsNonRoot: true
@@ -40,11 +42,11 @@ spec:
               protocol: TCP
           resources:
             requests:
-              cpu: "2"
-              memory: "2Gi"
+              cpu: "500m"
+              memory: "512Mi"
             limits:
-              cpu: "4"
-              memory: "4Gi"
+              cpu: "1"
+              memory: "1Gi"
           # startupProbe gates the other two while the process boots, so liveness
           # can never restart a container that is merely slow to start.
           startupProbe:

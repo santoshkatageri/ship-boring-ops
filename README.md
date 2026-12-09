@@ -38,16 +38,22 @@ the FinOps path a real resource request to shrink.
 
 ## Per-environment differences
 
-| Environment | Replicas | CPU request | Memory request | Image tag | PodDisruptionBudget |
-|:--|--:|--:|--:|:--|:--|
-| prod-aws | 3 | 2 | 2Gi | `0.1.0` | minAvailable 2 |
-| staging-aws | 2 | 1 | 1Gi | `0.1.0` | none |
-| prod-gcp | 3 | 2 | 2Gi | `0.1.0` | minAvailable 2 |
-| dev-kubekloud | 1 | 500m | 512Mi | `0.1.0-dev` | none |
+Rollout order is dev, then AWS staging, then AWS production, with GCP held as the
+disaster-recovery site. See [PROMOTION.md](PROMOTION.md) for the step-by-step path
+and the failover procedure.
 
-Requests are intentionally far above what a single-replica FastAPI service needs.
-That gap is the FinOps demo: the agent proposes a smaller request, a human approves in
-Slack, and the resulting pull request lands on the deployment file in this repository.
+| Environment | Role | Replicas | CPU request | Memory request | Image tag | PodDisruptionBudget |
+|:--|:--|--:|--:|--:|:--|:--|
+| dev-kubekloud | development | 1 | 500m | 512Mi | `0.1.0-dev` | none |
+| staging-aws | staging | 2 | 1 | 1Gi | `0.1.0` | none |
+| prod-aws | production | 3 | 2 | 2Gi | `0.1.0` | minAvailable 2 |
+| prod-gcp | disaster recovery | 1 | 500m | 512Mi | `0.1.0` | none |
+
+Requests in `prod-aws` are intentionally far above what a single-replica FastAPI
+service needs. That gap is the FinOps demo: the agent proposes a smaller request, a
+human approves in Slack, and the resulting pull request lands on the deployment file
+in this repository. The GCP standby is excluded from that path because it is already
+at its floor.
 
 ## What each environment contains
 

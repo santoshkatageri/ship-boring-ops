@@ -6,6 +6,7 @@ metadata:
   labels:
     app.kubernetes.io/name: public-gists-parser
     kubenivarak.io/environment: staging-aws
+    kubenivarak.io/role: staging
 spec:
   type: ClusterIP
   selector:

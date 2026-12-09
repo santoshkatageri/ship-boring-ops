@@ -1,8 +1,9 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
-# Overlay for staging-aws. KubeNivarak opens remediation pull requests against the
-# files listed here, so keep the paths stable.
+# Overlay for staging-aws (role: staging, rollout position 2).
+# KubeNivarak opens remediation pull requests against the files listed here,
+# so keep the paths stable.
 resources:
   - namespace.yaml
   - public-gists-parser/deployment.yaml

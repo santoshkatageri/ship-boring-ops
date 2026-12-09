@@ -10,6 +10,7 @@ metadata:
     app.kubernetes.io/part-of: public-gists-parser
     app.kubernetes.io/component: api
     kubenivarak.io/environment: staging-aws
+    kubenivarak.io/role: staging
 spec:
   replicas: 2
   revisionHistoryLimit: 5
@@ -22,6 +23,7 @@ spec:
         app.kubernetes.io/name: public-gists-parser
         app.kubernetes.io/component: api
         kubenivarak.io/environment: staging-aws
+        kubenivarak.io/role: staging
     spec:
       securityContext:
         runAsNonRoot: true

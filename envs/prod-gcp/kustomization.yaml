@@ -1,12 +1,12 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
-# Overlay for prod-gcp. KubeNivarak opens remediation pull requests against the
-# files listed here, so keep the paths stable.
+# Overlay for prod-gcp (role: disaster-recovery, rollout position 4).
+# KubeNivarak opens remediation pull requests against the files listed here,
+# so keep the paths stable.
 resources:
   - namespace.yaml
   - public-gists-parser/deployment.yaml
   - public-gists-parser/service.yaml
   - public-gists-parser/ingress.yaml
   - public-gists-parser/networkpolicy.yaml
-  - public-gists-parser/pdb.yaml
