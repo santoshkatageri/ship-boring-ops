@@ -2,5 +2,8 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 # Starter overlay for staging-aws.
-# Add your app manifests or Helm-rendered YAML under this folder and list them below.
-resources: []
+# Add your own application manifests under this folder and list them below.
+resources:
+  - namespace.yaml
+  - sample-api/deployment.yaml
+  - sample-api/service.yaml
