@@ -1,7 +1,12 @@
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: sample-api
+  name: public-gists-parser
   labels:
-    app.kubernetes.io/part-of: sample-api
+    app.kubernetes.io/part-of: public-gists-parser
     kubenivarak.io/environment: prod-aws
+    # The workload satisfies the restricted Pod Security Standard: non-root,
+    # no privilege escalation, all capabilities dropped, RuntimeDefault seccomp.
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
