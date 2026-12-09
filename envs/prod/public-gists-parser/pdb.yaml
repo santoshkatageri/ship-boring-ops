@@ -1,0 +1,14 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: public-gists-parser
+  namespace: public-gists-parser
+  labels:
+    app.kubernetes.io/name: public-gists-parser
+    kubenivarak.io/environment: prod
+    kubenivarak.io/role: production
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: public-gists-parser

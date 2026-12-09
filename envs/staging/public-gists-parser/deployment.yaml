@@ -1,0 +1,87 @@
+# Deliberately over-provisioned in staging: this is the workload the FinOps
+# specialist is expected to rightsize through an approved pull request.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: public-gists-parser
+  namespace: public-gists-parser
+  labels:
+    app.kubernetes.io/name: public-gists-parser
+    app.kubernetes.io/part-of: public-gists-parser
+    app.kubernetes.io/component: api
+    kubenivarak.io/environment: staging
+    kubenivarak.io/role: staging
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: public-gists-parser
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: public-gists-parser
+        app.kubernetes.io/component: api
+        kubenivarak.io/environment: staging
+        kubenivarak.io/role: staging
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: public-gists-parser
+          image: ghcr.io/santoshkatageri/public-gists-parser:0.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          resources:
+            requests:
+              cpu: "1"
+              memory: "1Gi"
+            limits:
+              cpu: "2"
+              memory: "2Gi"
+          # startupProbe gates the other two while the process boots, so liveness
+          # can never restart a container that is merely slow to start.
+          startupProbe:
+            httpGet:
+              path: /_health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 12
+          # The application has no downstream dependency yet, so readiness and
+          # liveness share one endpoint. Split them once a cache backend is added:
+          # readiness must fail when the cache is unreachable, liveness must not.
+          readinessProbe:
+            httpGet:
+              path: /_health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /_health
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+      terminationGracePeriodSeconds: 20

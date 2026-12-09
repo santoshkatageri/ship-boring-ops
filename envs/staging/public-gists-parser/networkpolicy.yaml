@@ -1,0 +1,36 @@
+# Least-privilege networking: the pod accepts HTTP on its own port and may only
+# reach DNS plus HTTPS. GitHub rotates its published CIDR ranges, so egress on 443
+# is allowed broadly rather than pinned to a list that would silently go stale.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: public-gists-parser
+  namespace: public-gists-parser
+  labels:
+    app.kubernetes.io/name: public-gists-parser
+    kubenivarak.io/environment: staging
+    kubenivarak.io/role: staging
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: public-gists-parser
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - ports:
+        - port: 8080
+          protocol: TCP
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    - ports:
+        - port: 443
+          protocol: TCP

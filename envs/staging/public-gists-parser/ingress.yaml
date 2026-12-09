@@ -1,0 +1,23 @@
+# Placeholder host: replace with the real DNS name for staging before going live.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: public-gists-parser
+  namespace: public-gists-parser
+  labels:
+    app.kubernetes.io/name: public-gists-parser
+    kubenivarak.io/environment: staging
+    kubenivarak.io/role: staging
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: gists-staging.example.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: public-gists-parser
+                port:
+                  name: http
