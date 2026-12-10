@@ -1,6 +1,6 @@
 # ship-boring-ops
 
-GitOps repository for the environments KubeNivarak operates on.
+GitOps repository for the environments Havcon operates on.
 
 ## Layout
 
@@ -19,7 +19,7 @@ The application source lives in its own repository,
 This repository holds manifests only, so a manifest change never drags application
 code with it and an image bump is a one-line diff.
 
-KubeNivarak opens remediation pull requests into `envs/<environment>/...` using
+Havcon opens remediation pull requests into `envs/<environment>/...` using
 `GITHUB_REPO=santoshkatageri/ship-boring-ops` and `GITHUB_ENV_DIR=envs/<environment>`.
 
 ## Render an environment
@@ -31,7 +31,7 @@ kubectl apply -k envs/prod
 
 ## Why a workload exists here
 
-KubeNivarak is an observer: it triages crash loops and rightsizes over-provisioned
+Havcon is an observer: it triages crash loops and rightsizes over-provisioned
 workloads. With no workload in the cluster there is nothing to observe, so
 `public-gists-parser` is deployed as a deliberately over-provisioned target that gives
 the FinOps path a real resource request to shrink.

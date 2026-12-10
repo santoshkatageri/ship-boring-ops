@@ -14,7 +14,7 @@ this repository, so a promotion is reviewable and revertible on its own.
 
 The only environment that runs a mutable tag (`0.1.0-dev`). Everything is exercised
 here first: probes, ingress, NetworkPolicy egress to `api.github.com`, and the
-KubeNivarak watcher. Nothing is promoted until the pod has stayed ready through at
+Havcon watcher. Nothing is promoted until the pod has stayed ready through at
 least one full probe cycle.
 
 ## Step 2 — staging
@@ -57,6 +57,6 @@ single-replica standby.
 ## What is not automated
 
 Promotion is a human-opened pull request, not an automated pipeline. That is
-deliberate: KubeNivarak already opens pull requests, and an automated promoter
+deliberate: Havcon already opens pull requests, and an automated promoter
 would race it for the same files. Automate promotion only after the agent's
 remediation path is stable and the two can be ordered explicitly.
