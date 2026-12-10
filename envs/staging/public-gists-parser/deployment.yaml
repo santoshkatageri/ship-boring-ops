@@ -9,8 +9,8 @@ metadata:
     app.kubernetes.io/name: public-gists-parser
     app.kubernetes.io/part-of: public-gists-parser
     app.kubernetes.io/component: api
-    kubenivarak.io/environment: staging
-    kubenivarak.io/role: staging
+    havcon.io/environment: staging
+    havcon.io/role: staging
 spec:
   replicas: 2
   revisionHistoryLimit: 5
@@ -22,8 +22,8 @@ spec:
       labels:
         app.kubernetes.io/name: public-gists-parser
         app.kubernetes.io/component: api
-        kubenivarak.io/environment: staging
-        kubenivarak.io/role: staging
+        havcon.io/environment: staging
+        havcon.io/role: staging
     spec:
       securityContext:
         runAsNonRoot: true
