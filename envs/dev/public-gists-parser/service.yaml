@@ -5,8 +5,8 @@ metadata:
   namespace: public-gists-parser
   labels:
     app.kubernetes.io/name: public-gists-parser
-    kubenivarak.io/environment: dev
-    kubenivarak.io/role: development
+    havcon.io/environment: dev
+    havcon.io/role: development
 spec:
   type: ClusterIP
   selector:
