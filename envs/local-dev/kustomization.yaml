@@ -20,6 +20,29 @@ patches:
       metadata:
         name: public-gists-parser
 
+  # Optional GitHub token (raises the API limit from 60 to 5,000 requests/hour).
+  # The Secret is created by hand and never committed; the app runs without it.
+  - target:
+      kind: Deployment
+      name: public-gists-parser
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: public-gists-parser
+      spec:
+        template:
+          spec:
+            containers:
+              - name: public-gists-parser
+                env:
+                  - name: GITHUB_TOKEN
+                    valueFrom:
+                      secretKeyRef:
+                        name: github-token
+                        key: token
+                        optional: true
+
 images:
   - name: ghcr.io/santoshkatageri/public-gists-parser
     newTag: sha-f2dfa6d

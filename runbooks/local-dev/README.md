@@ -14,6 +14,7 @@ and how to fix it when it breaks. Read in order the first time.
 | 7 | [Argo CD UI](07-argocd-ui.md) | login and port-forward |
 | 8 | [Troubleshooting](08-troubleshooting.md) | symptoms and fixes |
 | 9 | [Teardown and repair](09-teardown-and-repair.md) | stop, start, repair, destroy |
+| 10 | [GitHub token](10-github-token.md) | optional token for the app, create and rotate |
 
 ## The whole flow
 

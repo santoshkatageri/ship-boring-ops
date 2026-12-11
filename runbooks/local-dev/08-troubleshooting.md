@@ -4,6 +4,7 @@
 |:--|:--|:--|
 | `The connection to the server localhost:8080 was refused` | `KUBECONFIG` is not set in this shell | `export KUBECONFIG=~/.kube/havcon-dev.yaml` |
 | `make up` fails refreshing the cluster | cluster deleted outside Terraform | `make repair` |
+| `/octocat` returns 503 "rate limit exceeded" | 60 requests per hour unauthenticated limit used up | page 10: add a `GITHUB_TOKEN` Secret |
 | Pods `ImagePullBackOff` | GHCR package is private, or the tag does not exist | make the package public (Packages, Package settings, Change visibility) and check the tag exists |
 | Application `OutOfSync` or `ComparisonError` for `envs/local-dev` | file not on the branch Argo CD tracks | `kubectl -n argocd get application <name> -o jsonpath='{.spec.source.targetRevision}'` |
 | Root app `Unknown` / path does not exist | `argocd-apps/local-dev` not on `main` yet | merge the PR, then `make argocd` |
