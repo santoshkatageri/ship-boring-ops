@@ -1,0 +1,29 @@
+# Watches GHCR for new sha-<short> builds of public-gists-parser and commits the
+# newest tag to envs/local-dev/kustomization.yaml in this repository.
+# Needs the Secret `ship-boring-ops-writeback` (SSH deploy key with write access)
+# in the argocd namespace. It is created out of band and never committed.
+apiVersion: argocd-image-updater.argoproj.io/v1alpha1
+kind: ImageUpdater
+metadata:
+  name: public-gists-parser-local-dev
+  namespace: argocd
+spec:
+  writeBackConfig:
+    method: "git:secret:ship-boring-ops-writeback"
+    gitConfig:
+      repository: "git@github.com:santoshkatageri/ship-boring-ops.git"
+      branch: "main"
+      writeBackTarget: "kustomization:/envs/local-dev"
+  applicationRefs:
+    - namePattern: "public-gists-parser-local-dev"
+      images:
+        - alias: "app"
+          imageName: "ghcr.io/santoshkatageri/public-gists-parser"
+          commonUpdateSettings:
+            updateStrategy: "newest-build"
+            allowTags: "regexp:^sha-[0-9a-f]{7}$"
+            platforms:
+              - "linux/arm64"
+          manifestTargets:
+            kustomize:
+              name: "ghcr.io/santoshkatageri/public-gists-parser"
