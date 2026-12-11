@@ -7,7 +7,7 @@
    regexp:^sha-[0-9a-f]{7}$` and `platforms: linux/arm64`, it picks the newest matching build.
 3. It commits the new tag to `envs/local-dev/kustomization.yaml` using the deploy key (page 3).
    The commit author is `argocd-image-updater`.
-4. Argo CD polls Git (about every 3 minutes), sees the commit, and syncs. Kubernetes pulls the
+4. Argo CD polls Git (every 3 minutes by default; about 5 was observed), sees the commit, and syncs. Kubernetes pulls the
    image anonymously from GHCR (the package is public) and rolls the Deployment.
 
 Expect up to about 5 minutes from a published image to a new pod, because both steps poll. A

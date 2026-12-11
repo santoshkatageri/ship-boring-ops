@@ -11,7 +11,7 @@
 | Image Updater logs a host key error | `argocd-ssh-known-hosts-cm` lacks github.com | restore the default ConfigMap from the Argo CD install |
 | `images_considered=1 images_updated=0` | no newer matching tag, or no arm64 variant | check `kubectl -n argocd logs deploy/argocd-image-updater-controller`; confirm the build includes `linux/arm64` |
 | Image Updater skips the app on first run | the Application was just created | it picks it up on the next cycle |
-| New tag committed but pod not rolled | Argo CD has not polled yet | wait up to 3 minutes, or `kubectl -n argocd annotate application <name> argocd.argoproj.io/refresh=hard --overwrite` |
+| New tag committed but pod not rolled | Argo CD has not polled yet | wait a few minutes, or `kubectl -n argocd annotate application <name> argocd.argoproj.io/refresh=hard --overwrite` |
 | `kustomize build` fails on `platform/*` | no network to fetch the pinned remote base | retry; check the version exists upstream |
 | Node `NotReady` after laptop sleep | Docker paused containers | `make stop && make start` |
 
