@@ -1,0 +1,18 @@
+# Provider-agnostic k3s settings. Every inventory (Multipass today, EC2 later) must
+# define groups k3s_server (one host), k3s_agents, k3s (both), and env_name.
+k3s_channel: stable
+# Empty means "latest on k3s_channel". Pin e.g. v1.37.3+k3s1 for QA/preprod.
+k3s_version: ""
+k3s_install_env: "{{ ('INSTALL_K3S_VERSION=' ~ k3s_version) if k3s_version else ('INSTALL_K3S_CHANNEL=' ~ k3s_channel) }}"
+
+# Address the nodes use to talk to each other (EC2: the private IP, also the default route).
+k3s_node_ip: "{{ ansible_facts['default_ipv4']['address'] }}"
+# Address kubectl on the Mac / CI uses for the API. Defaults to how Ansible reaches the server.
+k3s_api_endpoint: "{{ ansible_host }}"
+k3s_extra_tls_sans: []
+
+kubeconfig_dir: "{{ lookup('env', 'HOME') }}/.kube"
+
+
+# Role settings (hardening, firewall, CIS, patching) live in roles/*/defaults so the
+# Terraform-generated inventory can override them. group_vars/all would win over it.

@@ -1,0 +1,40 @@
+- name: Server details
+  ansible.builtin.set_fact:
+    k3s_server_host: "{{ groups['k3s_server'][0] }}"
+
+- name: Check whether k3s is installed
+  ansible.builtin.stat:
+    path: /usr/local/bin/k3s
+  register: k3s_bin
+
+# A replaced machine reuses the hostname but has a new node password, which the
+# server rejects. Clear the old node and its password secret before joining.
+- name: Forget the previous node of this name
+  ansible.builtin.shell: |
+    k3s kubectl delete node {{ inventory_hostname }} --ignore-not-found
+    k3s kubectl -n kube-system delete secret {{ inventory_hostname }}.node-password.k3s --ignore-not-found
+  delegate_to: "{{ k3s_server_host }}"
+  when: not k3s_bin.stat.exists
+
+- name: k3s agent config
+  ansible.builtin.copy:
+    dest: /etc/rancher/k3s/config.yaml
+    mode: "0600"
+    content: |
+      server: {{ hostvars[k3s_server_host].k3s_server_url }}
+      token: {{ hostvars[k3s_server_host].k3s_token }}
+      node-ip: {{ k3s_node_ip }}
+  register: agent_cfg
+  no_log: true
+
+- name: Install k3s agent and join
+  ansible.builtin.shell: timeout 600 sh -c "curl -sfL https://get.k3s.io | {{ k3s_install_env }} sh -s - agent"
+  args:
+    creates: /usr/local/bin/k3s
+  register: agent_install
+
+- name: Restart k3s-agent for a changed config
+  ansible.builtin.systemd:
+    name: k3s-agent
+    state: restarted
+  when: agent_cfg.changed and not agent_install.changed

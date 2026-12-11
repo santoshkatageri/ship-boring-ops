@@ -1,0 +1,5 @@
+k3s_cis_secrets_encryption: true
+k3s_cis_psa_enforce: baseline
+k3s_cis_psa_warn: restricted
+k3s_cis_psa_exempt_namespaces: [kube-system]
+k3s_cis_audit_log_maxage: 30

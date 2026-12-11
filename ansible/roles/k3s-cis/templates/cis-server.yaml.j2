@@ -1,0 +1,15 @@
+# Managed by Ansible (k3s-cis). Based on the k3s CIS hardening guide.
+protect-kernel-defaults: true
+secrets-encryption: {{ k3s_cis_secrets_encryption | lower }}
+kube-apiserver-arg:
+  - "admission-control-config-file=/var/lib/rancher/k3s/server/psa.yaml"
+  - "audit-policy-file=/var/lib/rancher/k3s/server/audit.yaml"
+  - "audit-log-path=/var/lib/rancher/k3s/server/logs/audit.log"
+  - "audit-log-maxage={{ k3s_cis_audit_log_maxage }}"
+  - "audit-log-maxbackup=10"
+  - "audit-log-maxsize=100"
+kube-controller-manager-arg:
+  - "terminated-pod-gc-threshold=10"
+kubelet-arg:
+  - "streaming-connection-idle-timeout=5m"
+  - "make-iptables-util-chains=true"

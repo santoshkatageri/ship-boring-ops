@@ -1,0 +1,66 @@
+# Install or converge k3s on any inventory with groups k3s_server, k3s_agents, k3s
+# and the var env_name. Provider-agnostic: Multipass for local dev today, EC2 later.
+#
+#   ansible-playbook -i inventories/havcon-dev.ini playbooks/site.yml
+#
+# Order: prerequisites, hardening (so CIS settings are in place before first start),
+# then k3s server and agents, then the kubeconfig for the control machine.
+
+- name: Node prerequisites
+  hosts: k3s
+  become: true
+  gather_facts: false
+  roles: [k3s-prereqs]
+
+- name: Hardening
+  ansible.builtin.import_playbook: harden-k3s.yml
+
+- name: k3s server
+  hosts: k3s_server
+  become: true
+  gather_facts: false
+  roles: [k3s-server]
+
+- name: k3s agents
+  hosts: k3s_agents
+  become: true
+  gather_facts: false
+  roles: [k3s-agent]
+
+- name: Kubeconfig on the control machine
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    server: "{{ groups['k3s_server'][0] }}"
+    env: "{{ hostvars[server].env_name }}"
+    kubeconfig_path: "{{ hostvars[server].kubeconfig_dir }}/{{ env }}.yaml"
+  tasks:
+    - name: Write kubeconfig (never touches ~/.kube/config)
+      ansible.builtin.copy:
+        dest: "{{ kubeconfig_path }}"
+        mode: "0600"
+        content: >-
+          {{ hostvars[server].admin_kubeconfig.content | b64decode
+             | replace('https://127.0.0.1:6443', 'https://' ~ hostvars[server].k3s_api_endpoint ~ ':6443')
+             | regex_replace('(?m): default$', ': ' ~ env) }}
+      no_log: true
+
+    - name: Wait for all nodes Ready
+      ansible.builtin.shell: >
+        kubectl --kubeconfig {{ kubeconfig_path }} get nodes --no-headers
+        | awk '$2=="Ready"' | wc -l
+      register: ready
+      until: ready.stdout | trim | int == groups['k3s'] | length
+      retries: 60
+      delay: 5
+      changed_when: false
+
+    - name: Nodes
+      ansible.builtin.command: kubectl --kubeconfig {{ kubeconfig_path }} get nodes -o wide
+      register: nodes
+      changed_when: false
+
+    - name: Done
+      ansible.builtin.debug:
+        msg: "{{ nodes.stdout_lines + ['', 'export KUBECONFIG=' ~ kubeconfig_path ~ '   # context ' ~ env] }}"

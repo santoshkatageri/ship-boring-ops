@@ -1,0 +1,69 @@
+# UFW with the same intent as the AWS security groups in terraform/modules/aws-ec2:
+# SSH + API from admin CIDRs, k3s ports between nodes, pod/service CIDRs allowed.
+- name: Fail if no admin CIDR (would lock Ansible out)
+  ansible.builtin.assert:
+    that: firewall_admin_cidrs | length > 0
+    fail_msg: firewall_admin_cidrs is empty; set it in the inventory before enabling UFW.
+
+- name: Install ufw
+  ansible.builtin.apt:
+    name: ufw
+    state: present
+
+- name: Allow routed traffic (pods and services are forwarded)
+  community.general.ufw:
+    default: allow
+    direction: routed
+
+- name: SSH from admin CIDRs
+  community.general.ufw:
+    rule: allow
+    proto: tcp
+    port: "22"
+    from_ip: "{{ item }}"
+    comment: ssh-admin
+  loop: "{{ firewall_admin_cidrs }}"
+
+- name: Kubernetes API from admin and node CIDRs
+  community.general.ufw:
+    rule: allow
+    proto: tcp
+    port: "6443"
+    from_ip: "{{ item }}"
+    comment: k3s-api
+  loop: "{{ (firewall_admin_cidrs + firewall_node_cidrs) | unique }}"
+  when: inventory_hostname in groups['k3s_server']
+
+- name: Kubelet and flannel VXLAN between nodes
+  community.general.ufw:
+    rule: allow
+    proto: "{{ item.1.proto }}"
+    port: "{{ item.1.port }}"
+    from_ip: "{{ item.0 }}"
+    comment: "{{ item.1.name }}"
+  loop: "{{ firewall_node_cidrs | product([
+              {'name': 'kubelet', 'proto': 'tcp', 'port': '10250'},
+              {'name': 'flannel-vxlan', 'proto': 'udp', 'port': '8472'}]) | list }}"
+  loop_control:
+    label: "{{ item.1.name }} from {{ item.0 }}"
+
+- name: Pod and service CIDRs
+  community.general.ufw:
+    rule: allow
+    from_ip: "{{ item }}"
+    comment: k3s-internal
+  loop: ["{{ k3s_cluster_cidr }}", "{{ k3s_service_cidr }}"]
+
+- name: Extra rules
+  community.general.ufw:
+    rule: allow
+    proto: "{{ item.proto | default('tcp') }}"
+    port: "{{ item.port | string }}"
+    from_ip: "{{ item.from | default('any') }}"
+  loop: "{{ firewall_extra_rules }}"
+
+- name: Deny everything else inbound and enable
+  community.general.ufw:
+    state: enabled
+    default: deny
+    direction: incoming

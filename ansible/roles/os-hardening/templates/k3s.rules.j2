@@ -1,0 +1,13 @@
+## Managed by Ansible (os-hardening)
+-w /etc/rancher/k3s/ -p wa -k k3s-config
+-w /usr/local/bin/k3s -p x -k k3s-binary
+-w /var/lib/rancher/k3s/server/tls/ -p wa -k k3s-tls
+-w /var/lib/rancher/k3s/server/token -p rwa -k k3s-token
+-w /var/lib/rancher/k3s/server/cred/ -p wa -k k3s-cred
+-w /etc/passwd -p wa -k identity
+-w /etc/group -p wa -k identity
+-w /etc/shadow -p wa -k identity
+-w /etc/sudoers -p wa -k sudoers
+-w /etc/sudoers.d/ -p wa -k sudoers
+-w /etc/ssh/sshd_config -p wa -k sshd
+-w /etc/ssh/sshd_config.d/ -p wa -k sshd
