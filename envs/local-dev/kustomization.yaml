@@ -22,5 +22,5 @@ patches:
 
 images:
   - name: ghcr.io/santoshkatageri/public-gists-parser
-    # Written by Argo CD Image Updater (git write-back). Do not edit by hand.
-    newTag: sha-3b07103
+    newTag: sha-f2dfa6d
+    newName: ghcr.io/santoshkatageri/public-gists-parser
