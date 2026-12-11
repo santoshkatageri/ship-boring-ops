@@ -3,7 +3,7 @@ kind: Kustomization
 namespace: argocd
 resources:
   # Pinned release, not `stable`. Bump deliberately.
-  - https://raw.githubusercontent.com/argoproj-labs/argocd-image-updater/IMAGE_UPDATER_VERSION/config/install.yaml
+  - https://raw.githubusercontent.com/argoproj-labs/argocd-image-updater/v1.5.1/config/install.yaml
 patches:
   - target:
       kind: ConfigMap

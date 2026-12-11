@@ -5,6 +5,7 @@
 #   make up                    # 1 control plane + 1 worker; WORKERS=2 to change
 #   make status | stop | start | down
 #   make repair                # cluster deleted outside Terraform: recreate it
+#   make argocd                # (re)install Argo CD + Image Updater, apply root app (run by `make up`)
 #
 # EC2 (written, not applied yet):
 #   make k3s ENV=aws-dev       # install k3s + hardening on the inventory Terraform wrote
@@ -19,10 +20,10 @@ TF      := terraform -chdir=$(TF_DIR)
 ANSIBLE := cd ansible && ansible-playbook -i inventories/$(CLUSTER).ini
 NODES    = $$(docker ps -a --filter label=io.x-k8s.kind.cluster=$(CLUSTER) -q)
 
-.PHONY: help guard-local guard-ec2 up down repair status stop start k3s harden patch patch-check
+.PHONY: help guard-local guard-ec2 up argocd down repair status stop start k3s harden patch patch-check
 
 help:
-	@sed -n '1,12p' Makefile
+	@sed -n '1,13p' Makefile
 
 guard-local:
 	@[ "$(ENV)" = "local-dev" ] || { echo "this target is for local-dev only"; exit 1; }
@@ -34,7 +35,12 @@ up: guard-local
 	$(TF) init -input=false >/dev/null
 	$(TF) apply -input=false -auto-approve -var worker_count=$(WORKERS)
 	KUBECONFIG=$(KCFG) kubectl wait --for=condition=Ready node --all --timeout=180s
+	$(MAKE) argocd
 	@echo "export KUBECONFIG=$(KCFG)"
+
+# GitOps: Argo CD + Image Updater (pinned in platform/), then the root app for this env.
+argocd: guard-local
+	KUBECONFIG=$(KCFG) scripts/bootstrap-argocd.sh $(ENV)
 
 # The kind provider errors on refresh when the cluster was deleted outside Terraform.
 repair: guard-local

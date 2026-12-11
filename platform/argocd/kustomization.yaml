@@ -3,4 +3,4 @@ kind: Kustomization
 namespace: argocd
 resources:
   # Pinned release, not `stable`. Bump deliberately.
-  - https://raw.githubusercontent.com/argoproj/argo-cd/ARGOCD_VERSION/manifests/install.yaml
+  - https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.6/manifests/install.yaml
