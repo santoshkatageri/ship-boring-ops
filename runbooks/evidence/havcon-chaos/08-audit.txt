@@ -1,0 +1,24 @@
+    t     |   action_type    |     wl     |       via        
+----------+------------------+------------+------------------
+ 18:59:53 | approval_mode    |            | 
+ 18:59:53 | proposal_created | cfg-crash  | 
+ 18:59:53 | proposal_created | cm-missing | 
+ 18:59:53 | proposal_created | image-bad  | 
+ 18:59:53 | proposal_created | not-ready  | 
+ 18:59:53 | proposal_created | oom-app    | 
+ 18:59:53 | proposal_created | too-big    | 
+ 18:59:55 | approval_mode    |            | 
+ 18:59:58 | approved         |            | 
+ 18:59:58 | pr_opened        |            | 
+ 19:00:14 | approval_mode    |            | 
+ 19:00:15 | proposal_created | cfg-crash  | 
+ 19:00:15 | auto_applied     | cfg-crash  | direct API patch
+ 19:00:15 | proposal_created | cm-missing | 
+ 19:00:15 | auto_applied     | cm-missing | direct API patch
+ 19:00:16 | proposal_created | image-bad  | 
+ 19:00:16 | auto_applied     | image-bad  | direct API patch
+ 19:00:16 | proposal_created | not-ready  | 
+ 19:00:16 | proposal_created | too-big    | 
+ 19:00:16 | auto_applied     | too-big    | direct API patch
+(20 rows)
+

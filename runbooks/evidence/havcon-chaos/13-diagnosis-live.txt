@@ -1,0 +1,16 @@
+[DevOps Analysis]
+Root cause: chaos/cm-missing (pod cm-missing-5f4c57565b-ch6zs) CreateContainerConfigError: the container cannot be created: Failed: Error: configmap "feature-flags-not-created" not found.
+Suggested action: roll back to the last working revision or create the missing ConfigMap/Secret.
+Events: ['Failed: Error: configmap "feature-flags-not-created" not found', 'Failed: Error: configmap "feature-flags-not-created" not found']
+
+[DevOps Analysis]
+Root cause: chaos/image-bad (pod image-bad-f7d8c76f9-rt6ls) ImagePullBackOff: the image cannot be pulled (wrong tag, missing image or registry access).
+Suggested action: roll back to the last working image or fix the image reference.
+Events: ['Failed: Error: ErrImagePull', 'Failed: Error: ImagePullBackOff', 'Failed: Failed to pull image "busybox:9.99.99-does-not-exist": rpc error: code = NotFound desc = failed to pull and unpack image "docker.io/library/busybox:9.99.99-does-not-exist": failed to resolve reference "docker.io/library/busybox:9.99.99-does-not-exist": docker.io/library/busybox:9.99.99-does-not-exist: not found', 'Failed: Error: ErrImagePull', 'Failed: Error: ImagePullBackOff']
+
+[DevOps Analysis]
+Root cause: chaos/not-ready (pod not-ready-7f6b6c76d6-5dfxz) ReadinessProbeFailing: the container runs but fails its readiness probe: Unhealthy: Readiness probe failed: cat: can't open '/tmp/ready': No such file or directory
+.
+Suggested action: investigate manually: no safe automatic change is known.
+Events: ["Unhealthy: Readiness probe failed: cat: can't open '/tmp/ready': No such file or directory\n"]
+

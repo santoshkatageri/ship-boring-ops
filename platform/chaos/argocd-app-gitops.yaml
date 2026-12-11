@@ -1,0 +1,24 @@
+# Argo CD Application for the GitOps chaos scenario. It tracks a throwaway test branch, never main:
+# HavCon pushes its fix commits there. Apply by hand (kubectl apply -f); it is not part of the root app.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: havcon-chaos-gitops
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/santoshkatageri/ship-boring-ops.git
+    targetRevision: havcon-chaos-test
+    path: envs/chaos-test
+    directory:
+      recurse: true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: chaos-gitops
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

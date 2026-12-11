@@ -1,0 +1,58 @@
+Havcon approval mode: AUTO-APPROVE (HAVCON_PROD is not set). Fixes are applied WITHOUT human approval. Set HAVCON_PROD=1 on production.
+Encountered SSE exception
+Traceback (most recent call last):
+  File "/Users/spk/workspace/havcon/.venv/lib/python3.12/site-packages/mcp/client/sse.py", line 88, in sse_reader
+    async for sse in event_source.aiter_sse():  # pragma: no branch
+  File "/Users/spk/workspace/havcon/.venv/lib/python3.12/site-packages/httpx_sse/_api.py", line 38, in aiter_sse
+    self._check_content_type()
+  File "/Users/spk/workspace/havcon/.venv/lib/python3.12/site-packages/httpx_sse/_api.py", line 19, in _check_content_type
+    raise SSEError(
+httpx_sse._exceptions.SSEError: Expected response header Content-Type to contain 'text/event-stream', got 'application/json'
+Kubernetes MCP unavailable; using local cluster tools fallback: unhandled errors in a TaskGroup (1 sub-exception)
+OpenCost MCP unavailable; using local cost tools fallback: unhandled errors in a TaskGroup (1 sub-exception)
+DRY-RUN Slack message to #havcon-alerts: Havcon: ImagePullBackOff on chaos-gitops/gitops-app
+[
+  {
+    "type": "header",
+    "text": {
+      "type": "plain_text",
+      "text": "Havcon Alert: chaos-gitops/gitops-app"
+    }
+  },
+  {
+    "type": "section",
+    "text": {
+      "type": "mrkdwn",
+      "text": "*Incident:* `ImagePullBackOff` on `chaos-gitops/gitops-app`\n*Estimated monthly cost impact:* saves `$-0.00/mo`\n*Proposed fix:* Roll container 'gitops-app' back to revision 1 (image differ from the failing rollout).\n```image: busybox:1.36\n```\n*Diagnosis & Cost Impact:*\nExecutive Report\n1) Root Cause / Status: chaos-gitops/gitops-app (pod gitops-app-589fdc7997-rl8mq) ImagePullBackOff: the image cannot be pulled (wrong tag, missing image or registry access).\n2) Monthly & Hourly Cost Impact ($): chaos-gitops/gitops-app hourly $0.0004/hr (monthly $0.26/mo); namespace idle waste $0.0004/hr ($0.26/mo).\n3) Safe Next Action: roll back to the last working image or fix the image reference."
+    }
+  },
+  {
+    "type": "actions",
+    "elements": [
+      {
+        "type": "button",
+        "text": {
+          "type": "plain_text",
+          "text": "Approve & Open Git PR"
+        },
+        "style": "primary",
+        "action_id": "approve_remediation",
+        "value": "32"
+      },
+      {
+        "type": "button",
+        "text": {
+          "type": "plain_text",
+          "text": "Reject"
+        },
+        "style": "danger",
+        "action_id": "reject_remediation",
+        "value": "32"
+      }
+    ]
+  }
+]
+Detected incident: namespace=chaos-gitops workload=gitops-app pod=gitops-app-589fdc7997-rl8mq reason=ImagePullBackOff
+Queued proposal id: 32
+Remediation: Roll container 'gitops-app' back to revision 1 (image differ from the failing rollout).
+Auto-healed: False (managed by Argo CD app 'havcon-chaos-gitops': a direct patch would be reverted; approve to open a PR)

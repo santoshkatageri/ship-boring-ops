@@ -1,0 +1,11 @@
+DRY-RUN GitOps PR for platform/chaos/scenarios/oom-app.yaml:
+--- a/platform/chaos/scenarios/oom-app.yaml
++++ b/platform/chaos/scenarios/oom-app.yaml
+@@ -14,4 +14,4 @@
+           command: ["python", "-c", "import time; b = bytearray(200 * 1024 * 1024); print('allocated 200Mi', flush=True); time.sleep(3600)"]
+           resources:
+             requests: {cpu: 10m, memory: 64Mi}
+-            limits: {memory: 128Mi}
++            limits: {memory: 384Mi}
+
+Approved by <@UAPPROVER>! GitOps Pull Request created: dry-run:///private/tmp/claude-501/-Users-spk-workspace-ship-boring-ops/d12ea3f7-6932-564c-80aa-cb42ba79c4cd/scratchpad/sbo/platform/chaos/scenarios/oom-app.yaml.proposed

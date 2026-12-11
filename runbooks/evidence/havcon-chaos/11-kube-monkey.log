@@ -1,0 +1,11 @@
+I1211 19:01:27.388713       1 config.go:132] Successfully validated configs
+I1211 19:01:27.480326       1 main.go:79] Starting kube-monkey with v logging level 5
+I1211 19:01:28.188065       1 kubemonkey.go:67] Debug mode detected!
+I1211 19:01:28.188105       1 kubemonkey.go:68] Status Update: Generating next schedule in 300 sec
+I1211 19:06:28.283339       1 schedule.go:39] Status Update: Generating schedule for terminations
+	********** Today's schedule **********
+	k8 Api Kind	Kind Namespace	Kind Name		Termination Time
+	-----------	--------------	---------		----------------
+	v1.Deployment	chaos	monkey-victim		12/11/2026 19:06:50 +0000 UTC
+	********** End of schedule **********
+I1211 19:06:28.891380       1 kubemonkey.go:92] Status Update: Waiting to run scheduled terminations.

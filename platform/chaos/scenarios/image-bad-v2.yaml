@@ -1,0 +1,15 @@
+# Scenario: ImagePullBackOff after a bad release (release 2 = tag does not exist).
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: image-bad, namespace: chaos}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: image-bad}}
+  template:
+    metadata: {labels: {app: image-bad}}
+    spec:
+      containers:
+        - name: image-bad
+          image: busybox:9.99.99-does-not-exist
+          command: ["sleep", "3600"]
+          resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 64Mi}}

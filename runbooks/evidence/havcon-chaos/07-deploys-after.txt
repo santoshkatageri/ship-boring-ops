@@ -1,0 +1,8 @@
+NAME            READY    IMAGE                REQ_MEM   LIM_MEM
+cfg-crash       1        busybox:1.36         16Mi      64Mi
+cm-missing      1        busybox:1.36         16Mi      64Mi
+image-bad       1        busybox:1.36         16Mi      64Mi
+monkey-victim   3        busybox:1.36         16Mi      64Mi
+not-ready       <none>   busybox:1.36         16Mi      64Mi
+oom-app         1        python:3.12-alpine   64Mi      384Mi
+too-big         1        busybox:1.36         1984Mi    512Gi

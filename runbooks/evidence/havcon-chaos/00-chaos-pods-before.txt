@@ -1,0 +1,9 @@
+NAME                             READY   STATUS                       RESTARTS       AGE
+cfg-crash-85695677d8-hp4zc       0/1     Error                        4 (93s ago)    2m18s
+cm-missing-5f4c57565b-pw8tz      0/1     CreateContainerConfigError   0              2m18s
+cm-missing-777f76498b-mj66n      1/1     Running                      0              2m42s
+image-bad-7748f85b78-7psv5       1/1     Running                      0              2m42s
+image-bad-f7d8c76f9-hk7p4        0/1     ImagePullBackOff             0              2m18s
+not-ready-7f6b6c76d6-5dfxz       0/1     Running                      0              2m33s
+oom-app-df8fd7f44-f5df8          0/1     Error                        4 (103s ago)   2m33s
+too-big-7567c46f9f-4fmpv         0/1     Pending                      0              2m33s

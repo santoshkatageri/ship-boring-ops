@@ -1,0 +1,17 @@
+# Scenario: OOMKilled. The process needs ~200Mi but the limit is 128Mi.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: oom-app, namespace: chaos}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: oom-app}}
+  template:
+    metadata: {labels: {app: oom-app}}
+    spec:
+      containers:
+        - name: oom-app
+          image: python:3.12-alpine
+          command: ["python", "-c", "import time; b = bytearray(200 * 1024 * 1024); print('allocated 200Mi', flush=True); time.sleep(3600)"]
+          resources:
+            requests: {cpu: 10m, memory: 64Mi}
+            limits: {memory: 128Mi}

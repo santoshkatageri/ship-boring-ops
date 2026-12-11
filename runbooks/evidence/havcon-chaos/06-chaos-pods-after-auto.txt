@@ -1,0 +1,7 @@
+NAME                             READY   STATUS    RESTARTS   AGE
+cfg-crash-6b64cdd978-b6h82       1/1     Running   0          45s
+cm-missing-777f76498b-mj66n      1/1     Running   0          4m25s
+image-bad-7748f85b78-7psv5       1/1     Running   0          4m25s
+not-ready-7f6b6c76d6-5dfxz       0/1     Running   0          4m16s
+oom-app-5977d6f898-bs65w         1/1     Running   0          58s
+too-big-55d9d864b5-pljzh         1/1     Running   0          44s

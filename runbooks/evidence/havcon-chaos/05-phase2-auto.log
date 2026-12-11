@@ -1,0 +1,168 @@
+Havcon approval mode: AUTO-APPROVE (HAVCON_PROD is not set). Fixes are applied WITHOUT human approval. Set HAVCON_PROD=1 on production.
+Encountered SSE exception
+Traceback (most recent call last):
+  File "/Users/spk/workspace/havcon/.venv/lib/python3.12/site-packages/mcp/client/sse.py", line 88, in sse_reader
+    async for sse in event_source.aiter_sse():  # pragma: no branch
+  File "/Users/spk/workspace/havcon/.venv/lib/python3.12/site-packages/httpx_sse/_api.py", line 38, in aiter_sse
+    self._check_content_type()
+  File "/Users/spk/workspace/havcon/.venv/lib/python3.12/site-packages/httpx_sse/_api.py", line 19, in _check_content_type
+    raise SSEError(
+httpx_sse._exceptions.SSEError: Expected response header Content-Type to contain 'text/event-stream', got 'application/json'
+Kubernetes MCP unavailable; using local cluster tools fallback: unhandled errors in a TaskGroup (1 sub-exception)
+OpenCost MCP unavailable; using local cost tools fallback: unhandled errors in a TaskGroup (1 sub-exception)
+DRY-RUN Slack message to #havcon-alerts: Havcon: CrashLoopBackOff on chaos/cfg-crash (auto-healed)
+[
+  {
+    "type": "header",
+    "text": {
+      "type": "plain_text",
+      "text": "Havcon Alert: chaos/cfg-crash"
+    }
+  },
+  {
+    "type": "section",
+    "text": {
+      "type": "mrkdwn",
+      "text": "*Incident:* `CrashLoopBackOff` on `chaos/cfg-crash`\n*Estimated monthly cost impact:* saves `$-0.00/mo`\n*Proposed fix:* Roll container 'cfg-crash' back to revision 1 (command, env differ from the failing rollout).\n```command:\n- sh\n- -c\n- echo started with DB_URL=$DB_URL; sleep 3600\nenv:\n- name: DB_URL\n  value: postgres://db:5432/app\n```\n*Diagnosis & Cost Impact:*\nExecutive Report\n1) Root Cause / Status: chaos/cfg-crash (pod cfg-crash-85695677d8-hp4zc) CrashLoopBackOff: container keeps crashing on startup: the process exits because required configuration/environment is missing or invalid.\n2) Monthly & Hourly Cost Impact ($): chaos/cfg-crash hourly $0.0004/hr (monthly $0.26/mo); namespace idle waste $2.0514/hr ($1497.51/mo).\n3) Safe Next Action: roll back to the last working revision or fix the configuration."
+    }
+  },
+  {
+    "type": "context",
+    "elements": [
+      {
+        "type": "mrkdwn",
+        "text": "Auto-applied via direct API patch (HAVCON_PROD is not set: auto-approve mode): Roll container 'cfg-crash' back to revision 1 (command, env differ from the failing rollout)."
+      }
+    ]
+  }
+]
+DRY-RUN Slack message to #havcon-alerts: Havcon: CreateContainerConfigError on chaos/cm-missing (auto-healed)
+[
+  {
+    "type": "header",
+    "text": {
+      "type": "plain_text",
+      "text": "Havcon Alert: chaos/cm-missing"
+    }
+  },
+  {
+    "type": "section",
+    "text": {
+      "type": "mrkdwn",
+      "text": "*Incident:* `CreateContainerConfigError` on `chaos/cm-missing`\n*Estimated monthly cost impact:* saves `$-0.00/mo`\n*Proposed fix:* Roll container 'cm-missing' back to revision 1 (env differ from the failing rollout).\n```env:\n```\n*Diagnosis & Cost Impact:*\nExecutive Report\n1) Root Cause / Status: chaos/cm-missing (pod cm-missing-5f4c57565b-pw8tz) CreateContainerConfigError: CreateContainerConfigError.\n2) Monthly & Hourly Cost Impact ($): chaos/cm-missing hourly $0.0004/hr (monthly $0.26/mo); namespace idle waste $2.0514/hr ($1497.51/mo).\n3) Safe Next Action: investigate manually."
+    }
+  },
+  {
+    "type": "context",
+    "elements": [
+      {
+        "type": "mrkdwn",
+        "text": "Auto-applied via direct API patch (HAVCON_PROD is not set: auto-approve mode): Roll container 'cm-missing' back to revision 1 (env differ from the failing rollout)."
+      }
+    ]
+  }
+]
+DRY-RUN Slack message to #havcon-alerts: Havcon: ImagePullBackOff on chaos/image-bad (auto-healed)
+[
+  {
+    "type": "header",
+    "text": {
+      "type": "plain_text",
+      "text": "Havcon Alert: chaos/image-bad"
+    }
+  },
+  {
+    "type": "section",
+    "text": {
+      "type": "mrkdwn",
+      "text": "*Incident:* `ImagePullBackOff` on `chaos/image-bad`\n*Estimated monthly cost impact:* saves `$-0.00/mo`\n*Proposed fix:* Roll container 'image-bad' back to revision 1 (image differ from the failing rollout).\n```image: busybox:1.36\n```\n*Diagnosis & Cost Impact:*\nExecutive Report\n1) Root Cause / Status: chaos/image-bad (pod image-bad-f7d8c76f9-hk7p4) ImagePullBackOff: the image cannot be pulled (wrong tag, missing image or registry access).\n2) Monthly & Hourly Cost Impact ($): chaos/image-bad hourly $0.0004/hr (monthly $0.26/mo); namespace idle waste $2.0514/hr ($1497.51/mo).\n3) Safe Next Action: roll back to the last working image or fix the image reference."
+    }
+  },
+  {
+    "type": "context",
+    "elements": [
+      {
+        "type": "mrkdwn",
+        "text": "Auto-applied via direct API patch (HAVCON_PROD is not set: auto-approve mode): Roll container 'image-bad' back to revision 1 (image differ from the failing rollout)."
+      }
+    ]
+  }
+]
+DRY-RUN Slack message to #havcon-alerts: Havcon: ReadinessProbeFailing on chaos/not-ready
+[
+  {
+    "type": "header",
+    "text": {
+      "type": "plain_text",
+      "text": "Havcon Alert: chaos/not-ready"
+    }
+  },
+  {
+    "type": "section",
+    "text": {
+      "type": "mrkdwn",
+      "text": "*Incident:* `ReadinessProbeFailing` on `chaos/not-ready`\n*Estimated monthly cost impact:* saves `$-0.00/mo`\n*Proposed fix:* ReadinessProbeFailing on not-ready needs a human: no safe automatic change is known.\n*Diagnosis & Cost Impact:*\nExecutive Report\n1) Root Cause / Status: chaos/not-ready (pod not-ready-7f6b6c76d6-5dfxz) ReadinessProbeFailing: ReadinessProbeFailing.\n2) Monthly & Hourly Cost Impact ($): chaos/not-ready hourly $0.0004/hr (monthly $0.26/mo); namespace idle waste $2.0514/hr ($1497.51/mo).\n3) Safe Next Action: investigate manually."
+    }
+  },
+  {
+    "type": "actions",
+    "elements": [
+      {
+        "type": "button",
+        "text": {
+          "type": "plain_text",
+          "text": "Dismiss (manual fix needed)"
+        },
+        "style": "danger",
+        "action_id": "reject_remediation",
+        "value": "30"
+      }
+    ]
+  }
+]
+DRY-RUN Slack message to #havcon-alerts: Havcon: Unschedulable on chaos/too-big (auto-healed)
+[
+  {
+    "type": "header",
+    "text": {
+      "type": "plain_text",
+      "text": "Havcon Alert: chaos/too-big"
+    }
+  },
+  {
+    "type": "section",
+    "text": {
+      "type": "mrkdwn",
+      "text": "*Incident:* `Unschedulable` on `chaos/too-big`\n*Estimated monthly cost impact:* saves `$-0.00/mo`\n*Proposed fix:* Lower requests so the pod fits a node: memory request 512Gi -> 1984Mi.\n```resources:\n  requests:\n    memory: 1984Mi\n```\n*Diagnosis & Cost Impact:*\nExecutive Report\n1) Root Cause / Status: chaos/too-big (pod too-big-7567c46f9f-4fmpv) Unschedulable: pod cannot be scheduled: FailedScheduling: 0/2 nodes are available: 1 Insufficient memory, 1 node(s) had untolerated taint(s). preemption: 0/2 nodes are available: 2 Preemption is not helpful for scheduling..\n2) Monthly & Hourly Cost Impact ($): chaos/too-big hourly $2.0483/hr (monthly $1495.26/mo); namespace idle waste $2.0514/hr ($1497.51/mo).\n3) Safe Next Action: lower the resource requests so the pod fits a node."
+    }
+  },
+  {
+    "type": "context",
+    "elements": [
+      {
+        "type": "mrkdwn",
+        "text": "Auto-applied via direct API patch (HAVCON_PROD is not set: auto-approve mode): Lower requests so the pod fits a node: memory request 512Gi -> 1984Mi."
+      }
+    ]
+  }
+]
+Detected incident: namespace=chaos workload=cfg-crash pod=cfg-crash-85695677d8-hp4zc reason=CrashLoopBackOff
+Queued proposal id: 27
+Remediation: Roll container 'cfg-crash' back to revision 1 (command, env differ from the failing rollout).
+Auto-healed: True (Auto-applied via direct API patch (HAVCON_PROD is not set: auto-approve mode): Roll container 'cfg-crash' back to revision 1 (command, env differ from the failing rollout).)
+Detected incident: namespace=chaos workload=cm-missing pod=cm-missing-5f4c57565b-pw8tz reason=CreateContainerConfigError
+Queued proposal id: 28
+Remediation: Roll container 'cm-missing' back to revision 1 (env differ from the failing rollout).
+Auto-healed: True (Auto-applied via direct API patch (HAVCON_PROD is not set: auto-approve mode): Roll container 'cm-missing' back to revision 1 (env differ from the failing rollout).)
+Detected incident: namespace=chaos workload=image-bad pod=image-bad-f7d8c76f9-hk7p4 reason=ImagePullBackOff
+Queued proposal id: 29
+Remediation: Roll container 'image-bad' back to revision 1 (image differ from the failing rollout).
+Auto-healed: True (Auto-applied via direct API patch (HAVCON_PROD is not set: auto-approve mode): Roll container 'image-bad' back to revision 1 (image differ from the failing rollout).)
+Detected incident: namespace=chaos workload=not-ready pod=not-ready-7f6b6c76d6-5dfxz reason=ReadinessProbeFailing
+Queued proposal id: 30
+Remediation: ReadinessProbeFailing on not-ready needs a human: no safe automatic change is known.
+Auto-healed: False (no automatic fix available)
+Detected incident: namespace=chaos workload=too-big pod=too-big-7567c46f9f-4fmpv reason=Unschedulable
+Queued proposal id: 31
+Remediation: Lower requests so the pod fits a node: memory request 512Gi -> 1984Mi.
+Auto-healed: True (Auto-applied via direct API patch (HAVCON_PROD is not set: auto-approve mode): Lower requests so the pod fits a node: memory request 512Gi -> 1984Mi.)

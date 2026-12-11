@@ -1,0 +1,16 @@
+# kube-monkey (asobti/kube-monkey, chart kubemonkey/kube-monkey), scoped to the chaos
+# namespace and to workloads that opt in with kube-monkey/* labels.
+# Debug mode makes it act every few minutes instead of once a day, so it is useful overnight.
+config:
+  dryRun: false
+  whitelistedNamespaces: ["chaos"]
+  blacklistedNamespaces: ["kube-system", "argocd", "public-gists-parser", "havcon"]
+  timeZone: UTC
+  debug:
+    enabled: true
+    schedule_delay: 300
+    force_should_kill: true
+    schedule_immediate_kill: true
+resources:
+  limits: {cpu: 100m, memory: 128Mi}
+  requests: {cpu: 50m, memory: 64Mi}
