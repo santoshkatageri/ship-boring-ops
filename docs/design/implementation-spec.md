@@ -103,7 +103,7 @@ Budget inputs from the owner: GCP about $100/month for 90 days, AWS about $50/mo
 | O3 | Can a GCP free-trial account run Spot VMs, an external IP and the quotas this design needs | Phase 0 |
 | O1 | Registrar and DNS provider of `learnwithsk.dev`; delegation allowed? | Ask Santosh; no DNS changes before the answer |
 | U8 | Federated (keyless) auth for cert-manager and ExternalDNS DNS solvers | Phase 1 spike |
-| U9 | GCP per-region prices and Spot availability; AWS spot data is from March 2026 | Before Phase 1: refresh the advisor JSON (`spot-bid-advisor.s3.amazonaws.com/spot-advisor-data.json`, fields `spot_advisor[region][Linux][type]` with `s` savings and `r` interruption bucket) and run the GCP Pricing Calculator; record results in the PR |
+| U9 | GCP per-region prices (not obtainable without an API key or the calculator, tried 2026-12-12) and Spot availability; AWS spot data is from March 2026 | Before Phase 1: refresh the advisor JSON (`spot-bid-advisor.s3.amazonaws.com/spot-advisor-data.json`, fields `spot_advisor[region][Linux][type]` with `s` savings and `r` interruption bucket) and run the GCP Pricing Calculator; record results in the PR |
 | U7 | All price figures | AWS and GCP calculators, before Phase 1 sign-off |
 
 ## Runbooks to write (outline; each in `docs/runbooks/`)
