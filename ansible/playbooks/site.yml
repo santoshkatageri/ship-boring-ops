@@ -15,13 +15,13 @@
 - name: Hardening
   ansible.builtin.import_playbook: harden-k3s.yml
 
-- name: k3s server
+- name: K3s server
   hosts: k3s_server
   become: true
   gather_facts: false
   roles: [k3s-server]
 
-- name: k3s agents
+- name: K3s agents
   hosts: k3s_agents
   become: true
   gather_facts: false
@@ -48,8 +48,10 @@
 
     - name: Wait for all nodes Ready
       ansible.builtin.shell: >
-        kubectl --kubeconfig {{ kubeconfig_path }} get nodes --no-headers
+        set -o pipefail; kubectl --kubeconfig {{ kubeconfig_path }} get nodes --no-headers
         | awk '$2=="Ready"' | wc -l
+      args:
+        executable: /bin/bash
       register: ready
       until: ready.stdout | trim | int == groups['k3s'] | length
       retries: 60

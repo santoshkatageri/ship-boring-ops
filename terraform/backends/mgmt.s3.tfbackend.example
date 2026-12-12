@@ -1,0 +1,7 @@
+# Replace placeholders using the approved AWS foundation outputs; no credentials here.
+bucket = "havcon-mgmt-tfstate-OWNER_ACCOUNT_ID"
+key = "mgmt/cluster.tfstate"
+region = "ap-south-2"
+encrypt = true
+use_lockfile = true
+allowed_account_ids = ["OWNER_ACCOUNT_ID"]

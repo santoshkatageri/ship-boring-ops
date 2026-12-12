@@ -74,7 +74,7 @@
     mode: "0640"
   notify: Load audit rules
 
-- name: auditd running
+- name: Auditd running
   ansible.builtin.systemd:
     name: auditd
     state: started

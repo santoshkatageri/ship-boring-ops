@@ -6,7 +6,10 @@
     path: "{{ item }}"
     state: directory
     mode: "0700"
-  loop: "{{ ['/etc/rancher/k3s/config.yaml.d'] + (['/var/lib/rancher/k3s/server', '/var/lib/rancher/k3s/server/logs'] if inventory_hostname in groups['k3s_server'] else []) }}"
+  loop: >-
+    {{ ['/etc/rancher/k3s/config.yaml.d'] +
+       (['/var/lib/rancher/k3s/server', '/var/lib/rancher/k3s/server/logs']
+        if inventory_hostname in groups['k3s_server'] else []) }}
 
 - name: Pod Security Admission config
   ansible.builtin.template:

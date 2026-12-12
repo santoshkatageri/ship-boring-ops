@@ -41,8 +41,7 @@
     port: "{{ item.1.port }}"
     from_ip: "{{ item.0 }}"
     comment: "{{ item.1.name }}"
-  loop: "{{ firewall_node_cidrs | product([
-              {'name': 'kubelet', 'proto': 'tcp', 'port': '10250'},
+  loop: "{{ firewall_node_cidrs | product([{'name': 'kubelet', 'proto': 'tcp', 'port': '10250'},
               {'name': 'flannel-vxlan', 'proto': 'udp', 'port': '8472'}]) | list }}"
   loop_control:
     label: "{{ item.1.name }} from {{ item.0 }}"
@@ -52,7 +51,7 @@
     rule: allow
     from_ip: "{{ item }}"
     comment: k3s-internal
-  loop: ["{{ k3s_cluster_cidr }}", "{{ k3s_service_cidr }}"]
+  loop: ["{{ firewall_cluster_cidr }}", "{{ firewall_service_cidr }}"]
 
 - name: Extra rules
   community.general.ufw:

@@ -1,6 +1,9 @@
 # Never commit state, credentials or kubeconfigs.
 *.tfstate
 *.tfstate.*
+*.tfplan
+*.tfplan.*
+bootstrap_backend_override.tf.json
 .terraform/
 *.tfvars
 !*.tfvars.example
@@ -13,3 +16,8 @@ id_ed25519*
 .env
 .env.*
 .DS_Store
+__pycache__/
+*.pyc
+.ansible/
+.cache/
+gha-creds-*.json

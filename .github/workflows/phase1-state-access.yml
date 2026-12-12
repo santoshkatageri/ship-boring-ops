@@ -1,0 +1,68 @@
+# Manual verification AFTER approved foundation provisioning and owner merge.
+# No apply, infrastructure plan or cloud deployment is present in this workflow.
+name: Verify foundation state access
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Owner-configured protected GitHub environment
+        type: choice
+        options: [mgmt, preprod]
+        required: true
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+        with:
+          terraform_version: "1.16.4"
+          terraform_wrapper: false
+      - name: Build backend configuration without credentials in files
+        id: config
+        env:
+          CLUSTER_ENV: ${{ inputs.environment }}
+          OWNER_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          account = os.environ['OWNER_ACCOUNT_ID']
+          environment = os.environ['CLUSTER_ENV']
+          if not re.fullmatch(r'[0-9]{12}', account) or environment not in ('mgmt', 'preprod'):
+              raise SystemExit('Set the approved AWS_ACCOUNT_ID in the protected environment')
+          directory = Path(os.environ['RUNNER_TEMP']) / 'havcon-state-check'
+          directory.mkdir()
+          backend = {'bucket': f'havcon-{environment}-tfstate-{account}',
+                     'key': f'{environment}/cluster.tfstate', 'region': 'ap-south-2',
+                     'encrypt': True, 'use_lockfile': True, 'allowed_account_ids': [account]}
+          (directory / 'backend.tf.json').write_text(json.dumps({'terraform': {'backend': {'s3': backend}}}))
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              output.write(f'role=arn:aws:iam::{account}:role/havcon-{environment}-tfstate\n')
+          PY
+      - name: Obtain short-lived AWS state credentials
+        uses: aws-actions/configure-aws-credentials@cabfdba3510de1431bac9dba27511d97497fc100 # v5
+        with:
+          aws-region: ap-south-2
+          role-to-assume: ${{ steps.config.outputs.role }}
+          role-session-name: foundation-state-check
+      - name: Initialize only the isolated S3 state backend
+        run: terraform -chdir="$RUNNER_TEMP/havcon-state-check" init -input=false
+      - name: Verify GCP federation without a service-account key
+        if: inputs.environment == 'mgmt'
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_TERRAFORM_SERVICE_ACCOUNT }}
+          token_format: access_token
+          create_credentials_file: false
