@@ -13,3 +13,8 @@ id_ed25519*
 .env
 .env.*
 .DS_Store
+__pycache__/
+*.pyc
+.ansible/
+.cache/
+gha-creds-*.json

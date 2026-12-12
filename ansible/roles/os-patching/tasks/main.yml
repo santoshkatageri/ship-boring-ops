@@ -24,6 +24,7 @@
         --ignore-daemonsets --delete-emptydir-data --timeout={{ patch_drain_timeout }}
       delegate_to: "{{ groups['k3s_server'][0] }}"
       register: drain
+      changed_when: drain.rc == 0
       # The only server cannot evict the control plane; cordon is still applied.
       failed_when: false
 
@@ -55,4 +56,6 @@
 
     - name: Uncordon
       ansible.builtin.command: k3s kubectl uncordon {{ inventory_hostname }}
+      register: os_patching_uncordon
+      changed_when: "'uncordoned' in os_patching_uncordon.stdout and 'already uncordoned' not in os_patching_uncordon.stdout"
       delegate_to: "{{ groups['k3s_server'][0] }}"

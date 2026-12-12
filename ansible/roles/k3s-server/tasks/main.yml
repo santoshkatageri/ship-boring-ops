@@ -1,6 +1,6 @@
 # k3s is configured through /etc/rancher/k3s/config.yaml, not installer flags, so a
 # changed IP or SAN is a config change plus a restart on the next run.
-- name: k3s server config
+- name: K3s server config
   ansible.builtin.copy:
     dest: /etc/rancher/k3s/config.yaml
     mode: "0600"
@@ -15,8 +15,11 @@
   register: server_cfg
 
 - name: Install k3s server
-  ansible.builtin.shell: timeout 600 sh -c "curl -sfL https://get.k3s.io | {{ k3s_install_env }} sh -s - server"
+  ansible.builtin.shell: |
+    set -o pipefail
+    timeout 600 bash -o pipefail -c "curl -sfL https://get.k3s.io | {{ k3s_install_env }} sh -s - server"
   args:
+    executable: /bin/bash
     creates: /usr/local/bin/k3s
   register: server_install
 
