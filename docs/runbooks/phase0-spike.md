@@ -47,10 +47,14 @@ bash scripts/phase0/validate.sh
 ```
 
 The installer verifies official release SHA256 lists. The script runs probe
-regressions, Terraform formatting and validation of existing roots (backend off,
-lockfile read-only), TFLint, lint for the new read-only Ansible role, four Kustomize
+regressions, Terraform formatting and validation of temporary copies of existing
+roots (backend off), TFLint, lint for the new read-only Ansible role, four Kustomize
 builds with strict kubeconform validation, and redacted secret scanning. It never
 contacts a cluster or a cloud account. Provider/schema downloads need internet.
+The existing lockfiles contain only macOS hashes. `terraform providers lock`
+adds authenticated checksums for the runner's platform in the temporary copies,
+then `init -lockfile=readonly` and validation run there. Provider selections stay
+locked; the repository lockfiles are never rewritten.
 The CI workflow has `contents: read`, no OIDC permission, no cloud credentials,
 and no deployment job. Repository-wide lint expansion remains Phase 1 F4 work.
 

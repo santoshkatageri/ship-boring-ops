@@ -5,11 +5,26 @@ cd "$(dirname "$0")/../.."
 python3 -m unittest discover -s scripts/phase0 -p 'test_*.py' -v
 sh -n platform/spikes/metadata/base/probe-metadata.sh
 terraform fmt -check -recursive terraform
+tf_check_dir=$(mktemp -d)
+trap 'rm -rf "$tf_check_dir"' EXIT
+# Existing locks only contain macOS hashes. Add authenticated platform hashes in
+# a temporary copy; never rewrite the repository's local-dev/cloud lockfiles.
+python3 - "$tf_check_dir" <<'PY'
+from pathlib import Path
+import shutil
+import sys
+shutil.copytree("terraform", Path(sys.argv[1]) / "terraform",
+                ignore=shutil.ignore_patterns(".terraform", "*.tfstate", "*.tfstate.*", "*.tfvars"))
+PY
+tf_platform=$(terraform version -json | python3 -c 'import json,sys; print(json.load(sys.stdin)["platform"])')
 for environment in aws-dev local-dev; do
+  tf_root="$tf_check_dir/terraform/environments/$environment"
+  terraform -chdir="$tf_root" get
+  terraform -chdir="$tf_root" providers lock -platform="$tf_platform"
   # Backend disabled; init downloads providers but never creates infrastructure.
-  terraform -chdir="terraform/environments/$environment" init -backend=false -input=false -lockfile=readonly
-  terraform -chdir="terraform/environments/$environment" validate
-  tflint --chdir="terraform/environments/$environment"
+  terraform -chdir="$tf_root" init -backend=false -input=false -lockfile=readonly
+  terraform -chdir="$tf_root" validate
+  tflint --chdir="$tf_root"
 done
 (
   cd ansible

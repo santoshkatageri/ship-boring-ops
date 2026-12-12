@@ -14,7 +14,7 @@ deployment release pin. K3s/CA/NTH versions must still be selected and verified.
 | U5 | OpenCost explicitly supports clusters on Compute Engine VMs. Its GCP pricing example requires an API key and its cloud-cost example creates a service-account key. | Those examples conflict with the key policy. Stop at keyless GCP price integration; custom pricing is documented, but neither it nor M7 is proved. Include Prometheus in later memory/disk/cost sizing. |
 | U6 | K3s documents its embedded network-policy controller. | Verify enforcement on the chosen release, including the without-policy negative control and with-policy metadata denial. Document default policy scope; do not claim presence equals enforcement. |
 | O3 | Current free-trial docs prohibit quota increases on non-billable trial accounts. Spot documentation distinguishes Free Tier allowances from Spot pricing. | Owner must identify the credit type and available Compute/Spot/IP quotas. No blanket claim that trial credits can/cannot run the design; actual account eligibility remains unknown. |
-| O2 | `gh api orgs/havcon-io` returned `type=Organization`, `login=havcon-io`. | Team names and membership are private/owner-confirmed inputs; not inferred from the public org. |
+| O2 | `gh api orgs/havcon-io` returned `type=Organization`, `login=havcon-io`; the authenticated teams listing returned `[]`. | No teams were returned to this credential. Owner must confirm/create the intended teams; proposed names are not assumed. |
 | U8 | Cloudflare uses the explicitly permitted static zone token exception; HTTP-01 requires no DNS token. | Future DNS solver/provider configuration and token permission compatibility need verification before DNS work. |
 | U7/U9 | Public price/Spot refresh below. | Calculator estimate covering disks, IPs, snapshots, secrets, telemetry and cross-cloud egress still required before Phase 1. |
 
@@ -28,6 +28,7 @@ Primary references inspected:
   Do not run a Compute Engine autoscaler alongside CA. The mixed-ASG candidates
   must match CPU, memory and architecture: `m6g.large` is not a same-memory
   substitute for `t4g.medium`; `t3.medium` needs a different architecture image.
+  See [AWS instance specifications](https://docs.aws.amazon.com/ec2/latest/instancetypes/gp.html).
 - [K3s server options](https://docs.k3s.io/cli/server),
   [networking services](https://docs.k3s.io/networking/networking-services),
   [kubelet shutdown configuration](https://kubernetes.io/docs/concepts/cluster-administration/node-shutdown/),
