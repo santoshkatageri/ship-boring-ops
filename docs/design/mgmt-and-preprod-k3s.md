@@ -1,0 +1,249 @@
+# Design: GCP management cluster and AWS preprod cluster (K3s on spot)
+
+Status: **proposal, nothing built or applied.** No cloud resources exist for this design.
+Date: 2026-12-12. Author: Claude, for Santosh Katageri.
+
+Tags used below: **[verified]** = checked against a primary doc (linked). **[spike]** = I believe it works
+but it must be proven on a throwaway cluster before we commit. **[estimate]** = my number, not checked
+against a price list.
+
+## 1. What we are building
+
+| Cluster | Cloud | Role | Shape |
+|:--|:--|:--|:--|
+| `mgmt` | GCP | Argo CD hub for every environment, plus the IDP (Backstage by default), one OIDC issuer | 1 permanent node (K3s server) + autoscaled spot workers |
+| `preprod` | AWS | Pre-production, same shape as prod. QA is skipped for now | 1 permanent node (K3s server) + autoscaled spot workers |
+| `local-dev` | kind | Unchanged. Keeps its own Argo CD | n/a |
+
+Both clouds use the same pattern: one always-on server node holds the control plane and anything that
+must not be interrupted. Workers come from a spot-priced instance group that grows when pods cannot be
+scheduled and shrinks (to zero where useful) when they can.
+
+### Goals
+- Hub-and-spoke GitOps: one Argo CD in `mgmt` deploys to `preprod` (and later prod) from this repo.
+- One identity provider for humans (Argo CD, Backstage) and no long-lived cloud keys anywhere.
+- Hard and soft cost limits, visible cost per environment.
+- Shared Ansible roles across providers, Terraform per cloud (earlier decisions).
+
+### Non-goals
+- High availability of the control plane. A single server node is a deliberate cost trade, see section 9.
+- QA environment, prod, prod-dr (later; the pattern is meant to repeat).
+- Replacing the local kind workflow.
+
+### Anti-goals (would make this a failure even if it technically works)
+- A hub credential that lets one compromised pod take over every cluster.
+- A bill that can run away because a spot pool scales on a bad signal.
+- A design that only works because we assumed a managed-Kubernetes feature (GKE or EKS) that K3s lacks.
+
+## 2. Decisions in this doc, with the alternatives
+
+### 2.1 How worker nodes autoscale
+
+Candidates:
+
+| Option | Verdict |
+|:--|:--|
+| **Cluster Autoscaler (CA) with an AWS ASG / GCE MIG** | **Recommended.** CA lists `aws` and `gce` as `--cloud-provider` values [verified: [CA FAQ](https://raw.githubusercontent.com/kubernetes/autoscaler/master/cluster-autoscaler/FAQ.md)]. It scales up when the scheduler marks pods unschedulable and supports scale from zero [verified, same page]. |
+| Karpenter | Not chosen. I did not verify any non-EKS support, and I will not assume it. Revisit only with a primary doc that says it works on self-managed clusters. |
+| Cluster API / Rancher provider for CA | Not chosen. `clusterapi` and `rancher` exist as CA providers [verified, same FAQ] but add a management layer we do not need for two clusters. |
+| Custom scripts | Rejected. We would rebuild CA badly. |
+
+**The catch (largest technical risk):** CA matches Kubernetes nodes to ASG instances by `providerID`.
+On AWS the kubelet must carry `aws:///<az>/<instance-id>` [verified: [CA AWS README](https://github.com/kubernetes/autoscaler/blob/master/cluster-autoscaler/cloudprovider/aws/README.md)].
+K3s' built-in cloud controller sets `k3s://` instead, which CA cannot use [verified: [k3s #1644](https://github.com/k3s-io/k3s/issues/1644)].
+The maintainers' recommended path is to disable the built-in controller (`--disable-cloud-controller` on every server)
+and run the cloud's own controller [verified, same issue]. K3s warns that doing this removes the
+ServiceLB-hosting CCM, leaves node provider IDs unset, and that `cloud-provider=external` without a working CCM
+leaves nodes tainted and unschedulable [verified: [k3s networking docs](https://docs.k3s.io/networking/networking-services)].
+
+Plan: server started with `--disable-cloud-controller`; install the out-of-tree cloud provider (AWS CCM / GCP CCM)
+or set the kubelet `provider-id` at join time from instance metadata; replace ServiceLB with an ingress that
+does not need it. For GCP the equivalent provider ID format and CA behaviour on self-managed GCE are
+**[spike]**: I could not fetch the GCE provider README, so nothing about GCE is verified beyond `gce` being a
+supported provider. **Phase 0 exists to prove this on both clouds before anything else.**
+
+### 2.2 How "autoscale on traffic" actually works
+CA reacts to pending pods, not to traffic. The chain is:
+traffic, then a pod autoscaler (HPA on CPU or requests, or KEDA on a Prometheus/HTTP metric), then new pods go
+Pending, then CA adds a spot node. Expect 1 to 3 minutes from traffic spike to a ready node, so keep the permanent
+node sized to absorb a spike while the pool grows. KEDA adds a component; start with HPA and add KEDA only if CPU
+is a poor signal [my call].
+
+### 2.3 Spot interruption handling
+- **AWS:** two-minute interruption notice via instance metadata `/latest/meta-data/spot/instance-action`
+  [verified: [EC2 docs](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/spot-instance-termination-notices.html)].
+  Run AWS Node Termination Handler in **IMDS mode** (DaemonSet) on spot nodes. It works on any cluster on AWS,
+  including self-managed, handles spot interruption and rebalance events, and by default only cordons on
+  rebalance [verified: [NTH README](https://github.com/aws/aws-node-termination-handler)]. Queue mode needs SQS,
+  EventBridge and lifecycle hooks; not worth it at this size. Use ASG mixed instances with the
+  `capacity-optimized` strategy and same-size instance types, as CA's README advises [verified, CA AWS README].
+  Suspend or tolerate ASG AZ-rebalance [verified, same README].
+- **GCP:** Spot VMs get a `preempted` metadata flag; notice is 0s by default or 120s if configured at creation,
+  followed by a best-effort 30s ACPI shutdown. They have no max runtime unless set and no SLA
+  [verified: [Spot VM docs](https://docs.cloud.google.com/compute/docs/instances/spot)]. Set the 120s notice.
+  GCP has no NTH equivalent that I verified. Plan: kubelet graceful node shutdown so pods get drained on the ACPI
+  signal **[spike]**, plus PodDisruptionBudgets.
+- Both: workloads on spot need `replicas >= 2`, a PDB, topology spread across node types, and graceful shutdown handling.
+
+### 2.4 What runs where
+
+| Permanent node (taint-free, default) | Spot pool (label `capacity=spot`, taint `spot=true:NoSchedule`) |
+|:--|:--|
+| K3s server, CoreDNS, CA, cloud controller, ingress | Stateless apps with replicas >= 2 |
+| Argo CD application-controller and repo-server (mgmt) | Argo CD UI/server replicas, if memory allows |
+| Dex/IdP, Postgres (Backstage), External Secrets | Backstage backend replicas beyond the first |
+| Anything with a PVC | Batch, Havcon test workloads, OpenCost exporters |
+
+Rule: no PVC and no single-replica critical component on spot. Apps opt in with a toleration, so nothing lands on
+spot by accident. On AWS, CA needs ASG tags for scale-from-zero labels and taints, and the labels and taints must
+also be applied by kubelet config at join; CA does not set them [verified, CA AWS README].
+
+### 2.5 One IdP for people
+
+| Option | Cost | Trade |
+|:--|:--|:--|
+| **Dex federating GitHub** (recommended to start) | $0, already bundled with Argo CD | Argo CD docs say to use Dex when you want connector features such as mapping GitHub org/team membership to groups; Dex default storage is in-memory and unsafe with multiple replicas, and Dex logins don't refresh tokens [verified: [Argo CD user management](https://argo-cd.readthedocs.io/en/stable/operator-manual/user-management/)]. Needs a free GitHub **organization** (teams give groups). Backstage then uses its OIDC provider against Dex ([Backstage OIDC docs](https://backstage.io/docs/auth/oidc), listed in search results; page body not read, so config keys are **[spike]**). |
+| Keycloak / Authentik / Zitadel self-hosted | $0 licence, 1 to 2 GB RAM, more ops | Real user management, MFA policy, but one more stateful service on a small cluster. |
+| Managed (Google Workspace, Entra, Okta, Auth0) | Varies | Least ops; needs an account we do not know you have. |
+
+Argo CD itself recommends native OIDC when you already run an OIDC provider and Dex when you need connectors
+[verified, same page]. Start with Dex+GitHub; move to Keycloak/Zitadel only if you need non-GitHub users or MFA policy.
+Needs a **domain name** for stable redirect URLs and TLS.
+
+### 2.6 Backstage as the IDP
+Backstage is a framework you build and host yourself, not a product you install; expect a custom image, a Postgres
+database, and ongoing upgrades. It is the right choice if you want a software catalog and templates; it is
+heavy for one person. **My recommendation: stand up the hub with Argo CD only, add Backstage as phase 4**, and if
+the goal is just a service catalog, evaluate a lighter option first. You said Backstage or any suitable IDP,
+so this is your call (decision D4).
+
+## 3. Reference architecture
+
+```
+GitHub (ship-boring-ops, app repos)
+   | OIDC tokens (CI -> clouds, no keys)          | git pull
+   v                                               v
++--------------- GCP: mgmt (k3s) ----------------+        +------------ AWS: preprod (k3s) -----------+
+| permanent node: server, Argo CD, Dex, Postgres  |  6443  | permanent node: server, CA, NTH, ingress  |
+| spot MIG (0..N): Backstage, extras              +------->| spot ASG (0..N): preprod workloads        |
++-------------------------------------------------+ hub    +-------------------------------------------+
+        ^ OpenCost, budgets, labels                 cred          ^ OpenCost, budgets, tags
+```
+
+Repo layout (extends what exists; not created yet):
+```
+terraform/modules/gcp-k3s/        # VPC, firewall, MIG(spot), permanent VM, service accounts
+terraform/modules/aws-k3s/        # evolves modules/aws-ec2: ASG(spot), permanent EC2, IAM
+terraform/environments/{gcp-mgmt,aws-preprod}/
+ansible/roles/{k3s_server,k3s_agent,harden}/   # shared by both clouds, run from cloud-init
+platform/{argocd-hub,dex,backstage,opencost,external-secrets,cluster-autoscaler}/
+argocd-apps/{mgmt,preprod}/       # app-of-apps per cluster, same pattern as local-dev
+envs/preprod/                     # overlays; prod overlays will set HAVCON prod=true
+```
+Existing `terraform/modules/aws-ec2` has a NAT gateway and bastion; I will not reuse the NAT gateway (see section 7).
+
+## 4. Hub to preprod access and blast radius
+
+Argo CD needs credentials for each remote cluster. Options:
+
+| Option | Credential on hub | Notes |
+|:--|:--|:--|
+| **A. Cluster Secret with a ServiceAccount token** (recommended now) | Yes: one token per cluster, held in the `argocd` namespace | Standard and simple. Limit damage: use a ClusterRole scoped to what Argo manages, not `cluster-admin`; restrict AppProjects by destination and source repo; restrict API port 6443 on preprod to the hub's static egress IP; keep the Secret in an external secret store. A hub compromise still equals preprod compromise, so prod gets option B or C. |
+| B. argocd-agent (agents dial out to the hub) | None on hub | Hub-and-spoke, mTLS, no inbound connections to spokes. But it is pre-1.0 (v0.11.0 on pkg.go.dev; page says "Stable version" unchecked) [verified: [pkg.go.dev](https://pkg.go.dev/github.com/argoproj-labs/argocd-agent)]. Use as an opt-in spike, not for the first cut. |
+| C. One Argo CD per cluster, hub only for visibility | None | Best isolation; contradicts "hub controls all environments". |
+
+Recommendation: A for preprod, with B evaluated before any prod cluster joins the hub.
+
+## 5. Security
+
+- **API endpoint:** both servers expose 6443 only to the hub egress IP and a named admin IP (cloud firewall / security group). No public SSH; use SSM Session Manager (AWS) and IAP/OS Login (GCP) **[spike on exact IAP setup]**.
+- **No long-lived keys.**
+  - CI to cloud: GitHub Actions OIDC. Cloud trusts the token's claims (`sub` such as `repo:owner/repo:environment:prod`, plus `repository`, `ref`) [verified: [GitHub OIDC concepts](https://docs.github.com/en/actions/concepts/security/openid-connect)]. AWS: IAM OIDC provider + role per environment. GCP: Workload Identity Federation pool + provider. Pin trust to repo and environment, not just org.
+  - Terraform state: S3 / GCS buckets with versioning; separate state per cluster.
+  - In-cluster cloud access (CA, NTH, External Secrets, OpenCost): phase 1 uses the permanent node's instance profile / service account, with the cloud-calling pods pinned to that node and metadata hop limit 1 on spot nodes so ordinary pods cannot reach it **[spike]**. Phase 2: self-hosted ServiceAccount issuer (K3s `service-account-issuer` apiserver arg, JWKS published to a bucket) so pods federate through AWS IAM OIDC / GCP WIF with per-pod roles **[spike]**. EKS Pod Identity and GKE Workload Identity are managed-service features and do not apply.
+- **Join token:** the K3s agent token lives in Secret Manager / SSM Parameter Store; spot nodes fetch it with their instance role at boot. Never in user-data in plain text.
+- **Secrets in the cluster:** External Secrets Operator backed by Secret Manager / SSM Parameter Store. SOPS with a cloud KMS key is the fallback if we want secrets in Git. Either way, nothing secret in this public repo.
+- **Cluster hardening:** reuse `ansible/playbooks/harden-k3s.yml`; K3s secrets encryption at rest; Pod Security Standard `restricted` (already used in `envs/*`); default-deny NetworkPolicies per namespace, with explicit allows for ingress, DNS and Argo. K3s ships a network policy controller by default **[spike: confirm on the chosen K3s version]**.
+- **Argo CD:** SSO only, `admin` account disabled after first login, RBAC from Dex group claims (`groups` scope) [verified, Argo CD user management page]. Group changes apply at next login [verified, same page].
+- **Supply chain:** Image Updater write-back keeps using the deploy-key pattern already in `runbooks/local-dev/03-write-back-deploy-key.md`; pin Argo CD and chart versions.
+
+## 6. Cost controls
+
+Budgets alert; they do not stop spend. The hard stops are structural:
+
+| Layer | Control |
+|:--|:--|
+| Node count | ASG `max_size` and MIG `max_replicas` per pool; CA `--max-nodes-total` |
+| Instance cost | Instance types fixed to a short allow-list; spot only in the worker pool |
+| Quota | GCP Compute CPU quotas and AWS Service Quotas lowered to what we need |
+| Namespace | `ResourceQuota` and `LimitRange` per namespace |
+| Alerts | AWS Budgets plus Cost Anomaly Detection; GCP Billing budgets to email/Pub-Sub. Thresholds at 50/80/100% of the ceiling (D6) |
+| Attribution | Tags/labels on every resource: `project=havcon`, `env`, `owner`, `managed-by=terraform` |
+| Visibility | OpenCost in each cluster. Cloud pricing integration on self-managed clusters needs config **[spike]**; fall back to custom pricing |
+| Idle | Spot pools scale to zero when nothing is pending (CA scale-from-zero, [verified](https://raw.githubusercontent.com/kubernetes/autoscaler/master/cluster-autoscaler/FAQ.md)). Optional: stop the preprod permanent node outside working hours (saves ~60%, but preprod is down; decision D8) |
+| Hub guardrail | Havcon itself rightsizes requests; hub apps carry requests so CA decisions are honest |
+
+## 7. Cost estimate
+
+**[estimate]**: on-demand list prices from memory, 730 h/month, US regions, spot discounts taken
+conservatively. Verify with the AWS and GCP calculators before committing; do not treat as a quote.
+
+**GCP mgmt**
+
+| Item | Assumption | $/month |
+|:--|:--|--:|
+| Permanent node | e2-standard-2 (2 vCPU, 8 GB), on-demand | ~49 |
+| Spot workers | avg 0.5 node of the same type at ~65% discount | ~9 |
+| Disk | 60 GB pd-balanced across nodes | ~6 |
+| Static external IP | 1, in use | ~4 |
+| Secret Manager, logging, misc | low volume | ~3 |
+| Load balancer | none: ingress on the permanent node's IP | 0 |
+| **Total** | | **~70 (range 60 to 100)** |
+
+**AWS preprod**
+
+| Item | Assumption | $/month |
+|:--|:--|--:|
+| Permanent node | t4g.medium (2 vCPU, 4 GB) | ~25 |
+| Spot workers | avg 1 node of t4g.medium or m6g.large-class mix | ~10 |
+| EBS | 60 GB gp3 | ~5 |
+| Public IPv4 | ~2 in use at ~$3.65 each | ~7 |
+| NAT | NAT Gateway ~$33/month plus data: **not used**; nodes in a public subnet with locked-down security groups, or a small NAT instance (~$4) | 0 to 4 |
+| SSM/Secrets/Budgets | low volume | ~2 |
+| **Total** | | **~50 (range 40 to 80)** |
+
+Combined roughly **$120/month (range $100 to $180)**. The largest levers: stopping preprod off-hours, using a 1-year
+commitment on the two permanent nodes, and skipping Backstage until needed. The biggest hidden cost risk is
+data egress between GCP and AWS for Argo sync and image pulls; keep images in GHCR and the repo on GitHub so
+hub-to-spoke traffic is small.
+
+## 8. Rollout plan (each phase is its own PR, each gated on your approval)
+
+0. **Spike (throwaway, a few dollars, destroyed after).** Prove: K3s server with `--disable-cloud-controller` plus cloud CCM or kubelet `provider-id`; CA scales a spot ASG/MIG from 0 and back; NTH (AWS) and graceful shutdown (GCP) drain on interruption; metadata hop-limit blocks pods. Exit: written result per cloud. If GCE self-managed CA does not work, fall back to a small scheduled-scaling script or accept Spot VMs without CA on GCP.
+1. **Foundations.** Terraform state buckets, OIDC trust for GitHub, budgets and quotas, tags, DNS zone.
+2. **mgmt cluster.** Terraform + Ansible roles; Argo CD hub; Dex + GitHub; External Secrets; OpenCost.
+3. **preprod cluster.** Same modules on AWS; register with hub (option A); app-of-apps `argocd-apps/preprod`; promote `public-gists-parser` and Havcon through `envs/preprod`.
+4. **IDP.** Backstage (or lighter) on `mgmt`, same IdP.
+5. **Hardening.** Per-pod cloud identity, NetworkPolicies, etcd snapshots / backup test, argocd-agent evaluation.
+
+## 9. Risks and honest limits
+
+- Single server node per cluster is a single point of failure. Loss of `mgmt` stops syncing but does not take down running workloads. Backups: K3s can snapshot to S3-compatible storage; GCS needs interoperability keys, which conflicts with "no long-lived keys", so GCS backup method is **[spike]** (Velero or cloud disk snapshots are the alternatives). Restore must be rehearsed in phase 5.
+- Disabling the K3s cloud controller breaks the bundled ServiceLB; ingress must be provided another way.
+- Spot capacity can vanish in a whole zone; the permanent node must be able to run the minimum useful set alone.
+- Provider-ID handling is the hardest and least documented part; the phase 0 spike is the control for that risk.
+- Pricing is an estimate until checked.
+
+## 10. Decisions needed from you
+
+| # | Decision | My recommendation |
+|:--|:--|:--|
+| D1 | GCP project and billing account (new project just for `mgmt`) | New dedicated project |
+| D2 | AWS account (new, ideally under AWS Organizations) | New dedicated account for preprod |
+| D3 | Regions (latency to you, spot price, hub-to-spoke traffic) | One region each, pick nearest to you; tell me where you are |
+| D4 | IdP and IDP: Dex+GitHub now, Backstage later or now? | Dex + GitHub org, Backstage in phase 4 |
+| D5 | A domain name for SSO, Argo CD and TLS | Any domain you own; subdomains per service |
+| D6 | Monthly budget ceiling per cloud | Per cloud: 1.5x the estimate, alerts at 50/80/100% |
+| D7 | Hub to preprod credential model | Option A now, evaluate argocd-agent before prod |
+| D8 | Allow stopping the preprod permanent node off-hours | Yes, if preprod is not used overnight |
+| D9 | OK to run the phase 0 spike (small, short-lived spend) once accounts exist | Yes |
