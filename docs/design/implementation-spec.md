@@ -72,7 +72,7 @@ Backstage (or lighter alternative per D4) behind the same Dex; per-pod cloud ide
 
 | Value | Status |
 |:--|:--|
-| GitHub organization name (free org, owner has one) | **Needed**, answers O2; also the team names to map to Argo roles (for example admins, viewers) |
+| GitHub organization | **Chosen: `havcon-io`** (owner creating it 2026-12-12; confirm it exists before use). Teams to map to Argo roles: proposed `platform-admins` and `viewers`, to be confirmed |
 | GCP project ID and billing account; AWS account ID | Needed (D1, D2) |
 | AWS region | **Decided: `ap-south-2` (Hyderabad)**. Terraform variable default; all AWS resources and state live there |
 | GCP region | **Decided: `us-central1` (Iowa)**. Price and Spot checks still to run in Phase 0 (U9, O3) |
@@ -99,7 +99,7 @@ Budget inputs from the owner: GCP about $100/month for 90 days, AWS about $50/mo
 | U4 | Backstage OIDC config keys against Dex (page body was not read) | Read `backstage.io/docs/auth/oidc` before Phase 4 |
 | U5 | OpenCost on self-managed K3s with cloud pricing integration | Phase 2 M7 |
 | U6 | K3s network policy controller present and enforcing on chosen version | M8 |
-| O2 | GitHub organization name and team names | **Answered in part** (free org exists); name needed from owner |
+| O2 | GitHub organization name and team names | **Answered in part**: org `havcon-io`, creation pending confirmation; team names proposed, not confirmed |
 | O3 | Can a GCP free-trial account run Spot VMs, an external IP and the quotas this design needs | Phase 0 |
 | O1 | DNS provider of `learnwithsk.dev` | **Answered: Cloudflare** (2026-12-12) |
 | U8 | Federated (keyless) auth for cert-manager and ExternalDNS DNS solvers | Phase 1 spike |
