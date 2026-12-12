@@ -108,7 +108,26 @@ also be applied by kubelet config at join; CA does not set them [verified, CA AW
 
 Argo CD itself recommends native OIDC when you already run an OIDC provider and Dex when you need connectors
 [verified, same page]. Start with Dex+GitHub; move to Keycloak/Zitadel only if you need non-GitHub users or MFA policy.
-Needs a **domain name** for stable redirect URLs and TLS.
+Stable redirect URLs and TLS use `learnwithsk.dev` (section 2.7).
+
+### 2.7 Domain and hostnames (`learnwithsk.dev`)
+
+Yes, the domain is needed and removes decision D5. Proposed names (a proposal; nothing is registered or changed):
+
+| Hostname | Cluster | Purpose |
+|:--|:--|:--|
+| `argocd.learnwithsk.dev` | mgmt | Argo CD UI/API; `argocd-cm` `url` set to this base URL |
+| `sso.learnwithsk.dev` | mgmt | Dex, the single OIDC issuer |
+| `portal.learnwithsk.dev` | mgmt | Backstage, phase 4 |
+| `*.preprod.learnwithsk.dev` (for example `gists.preprod.learnwithsk.dev`) | preprod | Preprod apps |
+| `api.mgmt.learnwithsk.dev`, `api.preprod.learnwithsk.dev` | each | Kubernetes API, firewalled per section 5; only if a name is wanted over a raw IP |
+
+Consequences:
+- **One issuer for both tools:** Argo CD's bundled Dex only serves Argo CD, and its GitHub callback is `https://argocd.learnwithsk.dev/api/dex/callback`. To share one IdP with Backstage, run a standalone Dex at `sso.learnwithsk.dev` and configure Argo CD with native OIDC, whose callback is `https://argocd.learnwithsk.dev/auth/callback` [verified: [Argo CD user management](https://argo-cd.readthedocs.io/en/stable/operator-manual/user-management/)]. Backstage gets its own client and callback on `portal.learnwithsk.dev` **[spike: exact path from Backstage OIDC docs]**. The GitHub OAuth app registers only Dex's callback.
+- **TLS:** cert-manager. Prefer HTTP-01 on the ingress for single names. DNS-01 is needed only for wildcards such as `*.preprod.learnwithsk.dev`. cert-manager supports Route53, Google Cloud DNS and Cloudflare for DNS-01, but its documented examples authenticate with stored keys, and its page does not describe workload identity [verified: [cert-manager DNS01](https://cert-manager.io/docs/configuration/acme/dns01/)]. That conflicts with "no long-lived keys". Two ways out: delegate `_acme-challenge` by CNAME to a small dedicated zone with a narrowly scoped credential (supported, `cnameStrategy: Follow`, same page), or avoid wildcards. Whether Cloud DNS or Route53 solvers can use federated credentials is **[spike]**.
+- **ExternalDNS** can create DNS records from Ingress objects on Google Cloud DNS, Route53 and Cloudflare, tracks ownership with TXT records (`--txt-owner-id`, unique and stable per cluster) and can be limited with `--domain-filter` [verified: [ExternalDNS docs](https://kubernetes-sigs.github.io/external-dns/latest/)]. It also needs DNS credentials, so it carries the same key question. With only a handful of hostnames, static records created once by Terraform are simpler and safer; add ExternalDNS only if hostnames start changing often (my recommendation).
+- **Delegation:** the domain's DNS provider is unknown (open question O1). Preferred shape: keep the registrar, delegate subdomains `mgmt.` and `preprod.` (or the whole zone) to Cloud DNS or Route53 so Terraform can manage records, and keep registrar credentials out of automation.
+- Do not point the apex or any other existing records at the clusters. No DNS change is made by this PR.
 
 ### 2.6 Backstage as the IDP
 Backstage is a framework you build and host yourself, not a product you install; expect a custom image, a Postgres
@@ -242,7 +261,7 @@ hub-to-spoke traffic is small.
 | D2 | AWS account (new, ideally under AWS Organizations) | New dedicated account for preprod |
 | D3 | Regions (latency to you, spot price, hub-to-spoke traffic) | One region each, pick nearest to you; tell me where you are |
 | D4 | IdP and IDP: Dex+GitHub now, Backstage later or now? | Dex + GitHub org, Backstage in phase 4 |
-| D5 | A domain name for SSO, Argo CD and TLS | Any domain you own; subdomains per service |
+| D5 | Domain: `learnwithsk.dev` (provided). Remaining: who hosts its DNS (registrar, Cloudflare, Route53 or Cloud DNS) and whether to delegate subdomains | Delegate `mgmt.` and `preprod.` zones to the cloud DNS of each cluster, or one zone in Cloud DNS |
 | D6 | Monthly budget ceiling per cloud | Per cloud: 1.5x the estimate, alerts at 50/80/100% |
 | D7 | Hub to preprod credential model | Option A now, evaluate argocd-agent before prod |
 | D8 | Allow stopping the preprod permanent node off-hours | Yes, if preprod is not used overnight |

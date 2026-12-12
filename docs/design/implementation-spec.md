@@ -48,6 +48,14 @@ Each check must be runnable by a person and produce visible evidence (command ou
 | M7 | OpenCost running; labels flow into cost views | Cost for namespace `argocd` visible |
 | M8 | Default-deny NetworkPolicy plus explicit allows; Pod Security `restricted` | A pod in a test namespace cannot reach another namespace; privileged pod rejected |
 
+### DNS and TLS (Phases 1 to 3)
+| ID | Requirement | Acceptance check |
+|:--|:--|:--|
+| D1 | Hostnames per design section 2.7 as Terraform variables; DNS zones created only after O1 is answered and Santosh approves | `terraform plan` shows only records under `mgmt.` and `preprod.` subzones, none at the apex |
+| D2 | cert-manager issues certificates (Let's Encrypt staging first, then production); HTTP-01 for single names, DNS-01 only if a wildcard is approved, via the CNAME-delegated zone | `kubectl get certificate` Ready for `argocd`, `sso`; browser shows a trusted chain |
+| D3 | Standalone Dex at `sso.learnwithsk.dev`; Argo CD uses native OIDC with callback `/auth/callback`; GitHub OAuth app lists only Dex's callback | Login flow works end to end; client secrets come from External Secrets, not Git |
+| D4 | No DNS credential with write access to the whole zone is stored in-cluster | Credential scope listed in PR; scoped to the delegated challenge zone or federated |
+
 ### Phase 3: preprod (AWS)
 | ID | Requirement | Acceptance check |
 |:--|:--|:--|
@@ -70,11 +78,14 @@ Backstage (or lighter alternative per D4) behind the same Dex; per-pod cloud ide
 | U4 | Backstage OIDC config keys against Dex (page body was not read) | Read `backstage.io/docs/auth/oidc` before Phase 4 |
 | U5 | OpenCost on self-managed K3s with cloud pricing integration | Phase 2 M7 |
 | U6 | K3s network policy controller present and enforcing on chosen version | M8 |
+| O1 | Registrar and DNS provider of `learnwithsk.dev`; delegation allowed? | Ask Santosh; no DNS changes before the answer |
+| U8 | Federated (keyless) auth for cert-manager and ExternalDNS DNS solvers | Phase 1 spike |
 | U7 | All price figures | AWS and GCP calculators, before Phase 1 sign-off |
 
 ## Runbooks to write (outline; each in `docs/runbooks/`)
 
 1. `bootstrap-mgmt.md`: accounts, OIDC trust, state buckets, first apply, first Argo CD login.
+1a. `dns-and-tls.md`: delegate zones, issue certificates, rotate the GitHub OAuth app secret.
 2. `bootstrap-preprod.md`: apply, register with hub, first sync.
 3. `add-environment.md`: copy the pattern for QA or prod (overlay, AppProject, cluster Secret, `prod=true`).
 4. `spot-interruption.md`: what each cloud does, how to read NTH/kubelet logs, what "normal" looks like.
