@@ -1,0 +1,2 @@
+patch_drain_timeout: 180s
+patch_reboot_timeout: 600

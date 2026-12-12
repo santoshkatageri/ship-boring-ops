@@ -1,0 +1,58 @@
+# Patch one node: drain (from the server), apt dist-upgrade, reboot if required,
+# wait Ready, uncordon. Use from a play with `serial: 1`.
+- name: Refresh apt cache
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: List pending upgrades
+  ansible.builtin.command: apt list --upgradable
+  register: pending
+  changed_when: false
+  check_mode: false
+
+- name: Show pending upgrades
+  ansible.builtin.debug:
+    msg: "{{ pending.stdout_lines[1:] | default([]) }}"
+
+- name: Patch this node
+  when: (pending.stdout_lines | length) > 1 and not ansible_check_mode
+  block:
+    - name: Cordon and drain
+      ansible.builtin.command: >
+        k3s kubectl drain {{ inventory_hostname }}
+        --ignore-daemonsets --delete-emptydir-data --timeout={{ patch_drain_timeout }}
+      delegate_to: "{{ groups['k3s_server'][0] }}"
+      register: drain
+      # The only server cannot evict the control plane; cordon is still applied.
+      failed_when: false
+
+    - name: Drain result
+      ansible.builtin.debug:
+        msg: "{{ drain.stdout_lines + drain.stderr_lines }}"
+
+    - name: Upgrade packages
+      ansible.builtin.apt:
+        upgrade: dist
+        autoremove: true
+
+    - name: Check if a reboot is required
+      ansible.builtin.stat:
+        path: /var/run/reboot-required
+      register: reboot_flag
+
+    - name: Reboot
+      ansible.builtin.reboot:
+        reboot_timeout: "{{ patch_reboot_timeout }}"
+      when: reboot_flag.stat.exists
+
+  always:
+    - name: Wait for node Ready
+      ansible.builtin.command: >
+        k3s kubectl wait node/{{ inventory_hostname }} --for=condition=Ready --timeout=300s
+      delegate_to: "{{ groups['k3s_server'][0] }}"
+      changed_when: false
+
+    - name: Uncordon
+      ansible.builtin.command: k3s kubectl uncordon {{ inventory_hostname }}
+      delegate_to: "{{ groups['k3s_server'][0] }}"

@@ -1,0 +1,7 @@
+# Rolling OS patching, one node at a time, agents before the server.
+#   ansible-playbook -i inventories/havcon-dev.ini playbooks/patch.yml [--check] [-l host]
+- name: Patch k3s nodes
+  hosts: k3s_agents:k3s_server
+  serial: 1
+  become: true
+  roles: [os-patching]

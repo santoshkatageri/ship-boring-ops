@@ -1,0 +1,7 @@
+- name: Reload ssh
+  ansible.builtin.systemd:
+    name: ssh
+    state: reloaded
+
+- name: Load audit rules
+  ansible.builtin.command: augenrules --load

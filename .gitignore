@@ -1,0 +1,15 @@
+# Never commit state, credentials or kubeconfigs.
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfvars
+!*.tfvars.example
+*.kubeconfig
+kubeconfig*
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+.env
+.env.*
+.DS_Store

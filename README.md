@@ -84,3 +84,21 @@ docker push ghcr.io/santoshkatageri/public-gists-parser:0.1.0
 
 If the GHCR package stays private, add an image pull secret to the namespace and
 reference it from the deployment's `imagePullSecrets`.
+
+## Local cluster (kind, GitOps)
+
+`envs/local-dev` is the overlay for the local kind cluster. It reuses `envs/dev` and drops the Ingress.
+Argo CD pulls it, so nothing pushes to the cluster:
+
+```
+platform/argocd/          pinned Argo CD install
+platform/image-updater/   pinned Argo CD Image Updater install and git settings
+platform/bootstrap/       root app (app of apps)
+argocd-apps/local-dev/    Application for envs/local-dev, plus the ImageUpdater
+scripts/bootstrap-argocd.sh   installs the above and applies the root app
+```
+
+CI in `public-gists-parser` publishes `ghcr.io/santoshkatageri/public-gists-parser:sha-<short>`. Image
+Updater picks the newest `sha-*` tag and commits it to `envs/local-dev/kustomization.yaml`; Argo CD syncs
+it. Image Updater needs the Secret `argocd/ship-boring-ops-writeback`, an SSH deploy key with write access
+to this repository. The key is created out of band and never committed.

@@ -1,0 +1,2 @@
+ssh_allow_tcp_forwarding: "no"
+os_hardening_blacklisted_modules: [dccp, sctp, rds, tipc, cramfs, freevxfs, jffs2, hfs, hfsplus, usb-storage]

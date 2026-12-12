@@ -1,0 +1,11 @@
+# Shared hardening for every target (Multipass local dev, EC2 QA/preprod).
+# Runs on a new or an existing cluster; k3s is restarted only when its CIS drop-in changes.
+#   ansible-playbook -i inventories/havcon-dev.ini playbooks/harden-k3s.yml
+- name: Harden k3s nodes
+  hosts: k3s
+  become: true
+  serial: "{{ harden_serial | default('100%') }}"
+  roles:
+    - os-hardening
+    - firewall
+    - k3s-cis

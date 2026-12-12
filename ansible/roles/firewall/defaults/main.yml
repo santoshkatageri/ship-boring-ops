@@ -1,0 +1,7 @@
+# Set by the Terraform-generated inventory (mirrors the AWS security groups).
+firewall_admin_cidrs: []
+firewall_node_cidrs: []
+k3s_cluster_cidr: 10.42.0.0/16
+k3s_service_cidr: 10.43.0.0/16
+# Extra rules, e.g. [{port: 443, proto: tcp, from: "0.0.0.0/0"}]
+firewall_extra_rules: []
