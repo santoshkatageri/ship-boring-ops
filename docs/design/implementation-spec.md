@@ -74,7 +74,7 @@ Backstage (or lighter alternative per D4) behind the same Dex; per-pod cloud ide
 |:--|:--|
 | GitHub organization name (free org, owner has one) | **Needed**, answers O2; also the team names to map to Argo roles (for example admins, viewers) |
 | GCP project ID and billing account; AWS account ID | Needed (D1, D2) |
-| Regions | Needed (D3) |
+| Regions | Recommended AWS ap-south-2 (enable the opt-in region first), GCP asia-south1; owner to confirm (D3) |
 | Registrar / DNS host for `learnwithsk.dev`, delegation allowed | Needed (O1) |
 | Currency of credits (assumed USD) and credit type on GCP (free trial or other) | Needed (D6, section 7.1) |
 | Admin source IP for the API firewall rule | Needed |
@@ -96,6 +96,7 @@ Budget inputs from the owner: GCP about $100/month for 90 days, AWS about $50/mo
 | O3 | Can a GCP free-trial account run Spot VMs, an external IP and the quotas this design needs | Phase 0 |
 | O1 | Registrar and DNS provider of `learnwithsk.dev`; delegation allowed? | Ask Santosh; no DNS changes before the answer |
 | U8 | Federated (keyless) auth for cert-manager and ExternalDNS DNS solvers | Phase 1 spike |
+| U9 | GCP per-region prices and Spot availability; AWS spot data is from March 2026 | Before Phase 1: refresh the advisor JSON (`spot-bid-advisor.s3.amazonaws.com/spot-advisor-data.json`, fields `spot_advisor[region][Linux][type]` with `s` savings and `r` interruption bucket) and run the GCP Pricing Calculator; record results in the PR |
 | U7 | All price figures | AWS and GCP calculators, before Phase 1 sign-off |
 
 ## Runbooks to write (outline; each in `docs/runbooks/`)

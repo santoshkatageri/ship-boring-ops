@@ -136,6 +136,41 @@ heavy for one person. **My recommendation: stand up the hub with Argo CD only, a
 the goal is just a service catalog, evaluate a lighter option first. You said Backstage or any suitable IDP,
 so this is your call (decision D4).
 
+### 2.8 Region selection
+
+Goal: low cost, high spot availability, reasonable latency from India, workable cross-cloud traffic. Method and sources:
+- AWS on-demand prices: AWS bulk price list (`pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonEC2/current/<region>/index.csv`), rows effective 2026-12-01, Linux, shared tenancy, fetched 2026-12-12.
+- AWS spot: the data behind the [Spot Instance Advisor](https://aws.amazon.com/ec2/spot/instance-advisor/) (`spot-bid-advisor.s3.amazonaws.com/spot-advisor-data.json`), fetched 2026-12-12 but **last modified 2026-03-20, so it is about nine months old**. It gives average savings versus on-demand and an interruption-frequency bucket (r0 <5%, r1 5-10%, r2 10-15%, r3 15-20%, r4 >20% per month). Spot $/h below is my arithmetic (on-demand x (1 - savings)); real spot prices move.
+- GCP: **I could not obtain per-region prices from a primary source** (the pricing pages fetched had no per-region tables and the Billing Catalog API needs credentials). GCP numbers are therefore missing, not estimated.
+
+AWS candidates (instance types the design uses; USD per hour unless noted):
+
+| Region | t4g.small on-demand | t4g.medium on-demand | gp3 $/GB-month | t4g.medium spot saving / interrupts | m6g.large spot saving / interrupts | t3.medium spot saving / interrupts |
+|:--|--:|--:|--:|:--|:--|:--|
+| ap-south-1 Mumbai | 0.0112 | 0.0224 | 0.0912 | 60% / r4 | 47% / r4 | 58% / r2 |
+| **ap-south-2 Hyderabad** (opt-in) | 0.0112 | 0.0224 | 0.0912 | 56% / **r0** | 66% / **r1** | 67% / **r0** |
+| ap-southeast-1 Singapore | 0.0212 | 0.0424 | 0.0960 | 56% / r4 | 54% / r4 | 59% / r2 |
+| us-east-1 N. Virginia | 0.0168 | 0.0336 | 0.0800 | 49% / r3 | 57% / r4 | 60% / r4 |
+| us-east-2 Ohio | 0.0168 | 0.0336 | 0.0800 | 55% / r4 | 67% / r4 | 69% / r1 |
+| us-west-2 Oregon | 0.0168 | 0.0336 | 0.0800 | 55% / r3 | 65% / r4 | 57% / r1 |
+| eu-north-1 Stockholm | 0.0172 | 0.0344 | 0.0836 | 44% / r4 | 66% / r1 | 63% / r1 |
+
+Findings:
+- The two India regions are the cheapest of those checked, about a third cheaper than US regions for these types (t4g.medium 0.0224 vs 0.0336 per hour), and they are the closest to you. Singapore is about twice the price.
+- On spot availability, Hyderabad has the lowest interruption buckets (r0 to r1 on most types shown), Mumbai is mostly r4 for t4g.medium and m6g.large. Hyderabad is an **opt-in region**, off by default until you enable it in the account [verified: [Control Tower opt-in regions](https://docs.aws.amazon.com/controltower/latest/userguide/opt-in-region-considerations.html)]. Possible downsides I have not checked: fewer instance types, fewer AZs, some services launching later.
+- Spot data is stale (March 2026): re-run the query before Phase 1 (method in the spec). Use two or three instance types in the ASG, not one, as the CA README advises.
+- Public IPv4 is $0.005 per in-use address-hour (about $3.65/month), checked for us-east-1 only in the VPC price list published 2026-12-10; I assume it is flat across regions.
+
+**AWS recommendation: `ap-south-2` (Hyderabad), runner-up `ap-south-1` (Mumbai).** Same price, better interruption rates on the advisor data, both in India. If opting in the region causes friction or a needed service is missing, use Mumbai with t4g.small / t3.medium workers (r1 to r2 there), not t4g.medium.
+
+**GCP.** India has `asia-south1` (Mumbai) and `asia-south2` (Delhi) [verified: [Spot VM pricing page](https://cloud.google.com/spot-vms/pricing) region list]. Google publishes no spot-availability or interruption-rate advisor that I found; the docs only say Spot VMs can be preempted at any time and may not always be available [verified earlier, Spot VM docs]. My provisional pick is **`asia-south1` (Mumbai), runner-up `asia-south2` (Delhi)**, chosen for proximity, maturity and being the same metro as AWS Mumbai. This is a choice by geography, not by price. **Before Phase 1, compare asia-south1, asia-south2 and `us-central1` in the Google Cloud Pricing Calculator for the e2-standard-2 permanent node and Spot e2-standard-2.** If a US region saves enough to matter against the $100 ceiling, the hub does not need low latency to you, so the choice is open.
+
+Other criteria:
+- **Latency from India:** Indian regions give the lowest latency for you to the Argo CD UI and APIs. The hub-to-spoke path only carries Kubernetes watch traffic and is latency tolerant, so putting the two clusters in different Indian metros is fine. I did not measure latency.
+- **Cross-cloud egress:** Argo CD sync traffic between hub and spoke is small (manifests and watch events); images come from GHCR, not across clouds. I did not check either cloud's per-GB egress rate; at under about 10 GB/month any plausible rate is a dollar or so. Put it in the cost review runbook and watch it.
+- **Data residency:** both clusters hold no personal data beyond GitHub identities in Argo/Dex logs and the audit trail; India regions keep that in India. This is not legal advice.
+- **Spot capacity resilience:** use at least three instance types (two on AWS if Hyderabad types are few) and allow the ASG/MIG to span all AZs in the region.
+
 ## 3. Reference architecture
 
 ```
@@ -252,6 +287,8 @@ K3s server plus Cluster Autoscaler, NTH and ingress, but it must be proven in Ph
 fall back to t4g.medium and stop the permanent node off-hours (decision D8), which also lands near $30 to $35.
 GCP needs no trim, but the same 0 to 2 spot cap applies.
 
+**Correction after region research (2.8).** The AWS figures above came from my memory of US prices. In `ap-south-2` or `ap-south-1` the checked on-demand rates (2026-12-01) give about: t4g.medium permanent $16.4/month (0.0224 x 730), spot worker average 0.3 node at about $2, 40 GB gp3 about $3.6, one or two public IPv4 about $3.7 to $7.3, misc about $2. That is roughly **$28 to $31/month, which fits the $50 ceiling without the t4g.small trim**; keep the trim as a fallback only. The GCP estimate is still unchecked per region.
+
 **What credits do and do not cover.** Verify again at signup; these are the only facts I checked:
 - AWS promotional credits are not applied to AWS Marketplace, Route 53 domain registration or transfer, support plans, or **upfront fees for Savings Plans and Reserved Instances** [verified: [AWS credit terms](https://aws.amazon.com/awscredits/)]. So: no upfront commitments, and no paid support plan, during the credit period. Credit that is redeemed stops at the expiry date; unused credit is forfeited and not refunded [verified, same page]. Whether Route 53 hosted zones, Cost Anomaly Detection or Budgets are charged or covered is not stated there; they are small and I have not assumed either way.
 - If the GCP 300 is the standard free trial ("$300 for 90 days"): when it ends by spend or by date, workloads are shut down; you can upgrade within 30 days to recover resources and data; otherwise workloads are deleted and you are not charged; nothing is charged unless you manually upgrade [verified: [Google Cloud Free Trial FAQs](https://cloud.google.com/signup-faqs?hl=en)]. The page does not list which products are excluded and does not mention Spot VMs, external IPs or quota limits on trial accounts, so **whether a trial account can run this design is a Phase 0 check [spike]**, along with whether it is a trial or another credit type.
@@ -290,7 +327,7 @@ GCP needs no trim, but the same 0 to 2 spot cap applies.
 |:--|:--|:--|
 | D1 | GCP project and billing account (new project just for `mgmt`) | New dedicated project |
 | D2 | AWS account (new, ideally under AWS Organizations) | New dedicated account for preprod |
-| D3 | Regions (latency to you, spot price, hub-to-spoke traffic) | One region each, pick nearest to you; tell me where you are |
+| D3 | Regions (section 2.8) | AWS `ap-south-2` Hyderabad (opt-in; runner-up `ap-south-1`); GCP `asia-south1` Mumbai provisionally, subject to the price check |
 | D4 | IdP and IDP: Dex+GitHub now, Backstage later or now? | Dex + GitHub org, Backstage in phase 4 |
 | D5 | Domain: `learnwithsk.dev` (provided). Remaining: who hosts its DNS (registrar, Cloudflare, Route53 or Cloud DNS) and whether to delegate subdomains | Delegate `mgmt.` and `preprod.` zones to the cloud DNS of each cluster, or one zone in Cloud DNS |
 | D6 | Monthly ceilings (answered): about $100 GCP, about $50 AWS, from your credits. Confirm currency is USD | Use them; AWS uses the trimmed variant (section 7.1) |
