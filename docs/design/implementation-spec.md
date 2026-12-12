@@ -75,7 +75,7 @@ Backstage (or lighter alternative per D4) behind the same Dex; per-pod cloud ide
 | GitHub organization name (free org, owner has one) | **Needed**, answers O2; also the team names to map to Argo roles (for example admins, viewers) |
 | GCP project ID and billing account; AWS account ID | Needed (D1, D2) |
 | AWS region | **Decided: `ap-south-2` (Hyderabad)**. Terraform variable default; all AWS resources and state live there |
-| GCP region | **Open**: provisional `asia-south1`, pending the Pricing Calculator comparison (U9) |
+| GCP region | **Decided: `us-central1` (Iowa)**. Price and Spot checks still to run in Phase 0 (U9, O3) |
 | Registrar / DNS host for `learnwithsk.dev`, delegation allowed | Needed (O1) |
 | Currency of credits (assumed USD) and credit type on GCP (free trial or other) | Needed (D6, section 7.1) |
 | Admin source IP for the API firewall rule | Needed |
