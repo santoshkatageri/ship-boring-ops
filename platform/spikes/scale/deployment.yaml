@@ -1,0 +1,54 @@
+# Scratch workload only. Its nodeSelector forces a Pending pod when the pool is 0.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: scale-probe
+  labels:
+    app.kubernetes.io/name: scale-probe
+spec:
+  replicas: 1
+  revisionHistoryLimit: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: scale-probe
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: scale-probe
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector:
+        capacity: spot
+      tolerations:
+        - key: spot
+          operator: Equal
+          value: "true"
+          effect: NoSchedule
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      terminationGracePeriodSeconds: 15
+      containers:
+        - name: probe
+          image: curlimages/curl:8.12.1
+          command: [/bin/sh, -c]
+          args:
+            - >-
+              trap 'echo "$(date -u +%FT%TZ) SIGTERM received"; exit 0' TERM INT;
+              echo "$(date -u +%FT%TZ) probe started";
+              while :; do sleep 1 & wait $!; done
+          resources:
+            requests:
+              cpu: 100m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
