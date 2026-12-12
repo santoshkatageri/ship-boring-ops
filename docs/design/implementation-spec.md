@@ -51,10 +51,10 @@ Each check must be runnable by a person and produce visible evidence (command ou
 ### DNS and TLS (Phases 1 to 3)
 | ID | Requirement | Acceptance check |
 |:--|:--|:--|
-| D1 | Hostnames per design section 2.7 as Terraform variables; DNS zones created only after O1 is answered and Santosh approves | `terraform plan` shows only records under `mgmt.` and `preprod.` subzones, none at the apex |
+| D1 | Hostnames per design section 2.7 as Terraform variables; DNS records (Cloudflare) created only after Santosh approves; start DNS-only (no proxy) | `terraform plan` shows only the hostnames in design 2.7, none at the apex or existing records |
 | D2 | cert-manager issues certificates (Let's Encrypt staging first, then production); HTTP-01 for single names, DNS-01 only if a wildcard is approved, via the CNAME-delegated zone | `kubectl get certificate` Ready for `argocd`, `sso`; browser shows a trusted chain |
 | D3 | Standalone Dex at `sso.learnwithsk.dev`; Argo CD uses native OIDC with callback `/auth/callback`; GitHub OAuth app lists only Dex's callback | Login flow works end to end; client secrets come from External Secrets, not Git |
-| D4 | No DNS credential with write access to the whole zone is stored in-cluster | Credential scope listed in PR; scoped to the delegated challenge zone or federated |
+| D4 | No DNS credential with write access to the whole zone is stored in-cluster | Credential scope listed in PR; a Cloudflare token scoped to this zone with DNS edit only, held in the secret store; or no DNS credential at all if HTTP-01 is used |
 
 ### Phase 3: preprod (AWS)
 | ID | Requirement | Acceptance check |
@@ -76,7 +76,7 @@ Backstage (or lighter alternative per D4) behind the same Dex; per-pod cloud ide
 | GCP project ID and billing account; AWS account ID | Needed (D1, D2) |
 | AWS region | **Decided: `ap-south-2` (Hyderabad)**. Terraform variable default; all AWS resources and state live there |
 | GCP region | **Decided: `us-central1` (Iowa)**. Price and Spot checks still to run in Phase 0 (U9, O3) |
-| Registrar / DNS host for `learnwithsk.dev`, delegation allowed | Needed (O1) |
+| DNS host for `learnwithsk.dev` | **Answered: Cloudflare.** Still needed: a zone-scoped Cloudflare API token (DNS edit, this zone only), created by the owner, never in Git |
 | Currency of credits (assumed USD) and credit type on GCP (free trial or other) | Needed (D6, section 7.1) |
 | Admin source IP for the API firewall rule | Needed |
 | Decision D10 (tear down or pay at credit expiry) | Needed before day 75 |
@@ -101,7 +101,7 @@ Budget inputs from the owner: GCP about $100/month for 90 days, AWS about $50/mo
 | U6 | K3s network policy controller present and enforcing on chosen version | M8 |
 | O2 | GitHub organization name and team names | **Answered in part** (free org exists); name needed from owner |
 | O3 | Can a GCP free-trial account run Spot VMs, an external IP and the quotas this design needs | Phase 0 |
-| O1 | Registrar and DNS provider of `learnwithsk.dev`; delegation allowed? | Ask Santosh; no DNS changes before the answer |
+| O1 | DNS provider of `learnwithsk.dev` | **Answered: Cloudflare** (2026-12-12) |
 | U8 | Federated (keyless) auth for cert-manager and ExternalDNS DNS solvers | Phase 1 spike |
 | U9 | GCP per-region prices (not obtainable without an API key or the calculator, tried 2026-12-12) and Spot availability; AWS spot data is from March 2026 | Before Phase 1: refresh the advisor JSON (`spot-bid-advisor.s3.amazonaws.com/spot-advisor-data.json`, fields `spot_advisor[region][Linux][type]` with `s` savings and `r` interruption bucket) and run the GCP Pricing Calculator; record results in the PR |
 | U7 | All price figures | AWS and GCP calculators, before Phase 1 sign-off |
@@ -109,7 +109,7 @@ Budget inputs from the owner: GCP about $100/month for 90 days, AWS about $50/mo
 ## Runbooks to write (outline; each in `docs/runbooks/`)
 
 1. `bootstrap-mgmt.md`: accounts, OIDC trust, state buckets, first apply, first Argo CD login.
-1a. `dns-and-tls.md`: delegate zones, issue certificates, rotate the GitHub OAuth app secret.
+1a. `dns-and-tls.md`: create Cloudflare records, issue certificates, rotate the GitHub OAuth app secret.
 2. `bootstrap-preprod.md`: apply, register with hub, first sync.
 3. `add-environment.md`: copy the pattern for QA or prod (overlay, AppProject, cluster Secret, `prod=true`).
 4. `spot-interruption.md`: what each cloud does, how to read NTH/kubelet logs, what "normal" looks like.
