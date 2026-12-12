@@ -1,0 +1,16 @@
+# Candidate GCP protection to prove in S6/U6. Deliberately separate from the Job:
+# first prove the endpoint is reachable without this policy, then blocked with it.
+# This is a scratch-namespace policy, not the final production NetworkPolicy.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: metadata-isolation
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 169.254.169.254/32

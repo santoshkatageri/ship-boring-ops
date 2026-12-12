@@ -13,3 +13,8 @@ id_ed25519*
 .env
 .env.*
 .DS_Store
+
+# Phase 0 raw evidence can contain private cloud identifiers or logs.
+.phase0-evidence/
+__pycache__/
+*.pyc

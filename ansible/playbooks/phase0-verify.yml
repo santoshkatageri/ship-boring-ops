@@ -1,0 +1,7 @@
+---
+- name: Verify Phase 0 node configuration without changing it
+  hosts: phase0
+  become: true
+  gather_facts: false
+  roles:
+    - phase0_verify
