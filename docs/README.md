@@ -3,6 +3,7 @@
 | Document | Purpose |
 |:--|:--|
 | [design/mgmt-and-preprod-k3s.md](design/mgmt-and-preprod-k3s.md) | Architecture, decisions with alternatives, security and OIDC, cost controls and estimate, risks, decisions needed from the owner |
+| [design/codex-handoff-prompt.md](design/codex-handoff-prompt.md) | Ready-to-paste prompt for the implementing agent |
 | [design/implementation-spec.md](design/implementation-spec.md) | Requirements, acceptance checks per phase, unknowns, runbook outline, ground rules for the implementer |
 
 ## Flow in one picture
