@@ -28,6 +28,27 @@ run "state_and_trust_contract" {
     error_message = "Clusters must have separate, locked state storage."
   }
   assert {
+    condition     = module.foundation.foundation_backend.use_lockfile && module.foundation.foundation_backend.encrypt && module.foundation.foundation_backend.bucket == module.foundation.backends.preprod.bucket && module.foundation.foundation_backend.key == "foundations/aws.tfstate" && module.foundation.foundation_backend.key != module.foundation.backends.preprod.key
+    error_message = "Foundation state must use encrypted native S3 locking at its own administrative key."
+  }
+  assert {
+    condition = alltrue([for env, backend in module.foundation.backends : anytrue([
+      for statement in jsondecode(module.foundation.state_policies[env]).Statement :
+      statement.Resource == "arn:aws:s3:::${backend.bucket}/${backend.key}.tflock" && toset(statement.Action) == toset(["s3:GetObject", "s3:PutObject", "s3:DeleteObject"])
+      ]) && alltrue([
+      for statement in jsondecode(module.foundation.state_policies[env]).Statement :
+      statement.Resource != "arn:aws:s3:::${backend.bucket}/${backend.key}" || !contains(statement.Action, "s3:DeleteObject")
+    ])])
+    error_message = "S3 native locking needs get/put/delete on the lock object without granting state deletion."
+  }
+  assert {
+    condition = alltrue(flatten([for policy in values(module.foundation.state_policies) : [
+      for statement in jsondecode(policy).Statement :
+      !contains(["arn:aws:s3:::${module.foundation.foundation_backend.bucket}/${module.foundation.foundation_backend.key}", "arn:aws:s3:::${module.foundation.foundation_backend.bucket}/${module.foundation.foundation_backend.key}.tflock"], statement.Resource)
+    ]]))
+    error_message = "CI cluster roles must not access administrative foundation state or its lock."
+  }
+  assert {
     condition     = jsondecode(module.foundation.trust_policies.preprod).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] == "repo:santoshkatageri/ship-boring-ops:environment:preprod"
     error_message = "Preprod trust must pin the repository and environment without a wildcard."
   }

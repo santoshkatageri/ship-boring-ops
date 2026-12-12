@@ -1,6 +1,9 @@
 # Never commit state, credentials or kubeconfigs.
 *.tfstate
 *.tfstate.*
+*.tfplan
+*.tfplan.*
+bootstrap_backend_override.tf.json
 .terraform/
 *.tfvars
 !*.tfvars.example

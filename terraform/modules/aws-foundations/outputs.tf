@@ -15,6 +15,18 @@ output "state_role_arns" {
   value       = { for env in local.environments : env => aws_iam_role.state[env].arn }
 }
 
+output "foundation_backend" {
+  description = "Administrative foundation state; separate from CI cluster state keys."
+  value = {
+    bucket              = aws_s3_bucket.state["preprod"].bucket
+    key                 = "foundations/aws.tfstate"
+    region              = "ap-south-2"
+    encrypt             = true
+    use_lockfile        = true
+    allowed_account_ids = [var.account_id]
+  }
+}
+
 output "trust_policies" {
   description = "Public trust documents for review and offline security checks."
   value       = local.trust

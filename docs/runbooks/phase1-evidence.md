@@ -22,11 +22,35 @@ ansible.posix 2.1.0; TFLint 0.60.0; Kustomize 5.7.1; kubeconform 0.7.0;
 Gitleaks 8.24.3. New provider locks include signed macOS ARM and Linux AMD64
 package checksums. Existing Terraform modules/roots and their locks are unchanged.
 
-GitHub API reads confirmed repository ID `1489582095`, owner ID `20514511`, and
-an empty protected-environment listing. These are public identity/configuration
-observations, not successful federation or environment protection evidence.
+GitHub API reads confirmed repository ID `1489582095`, owner ID `20514511`.
+The initially empty environment listing was superseded by the owner's later
+OIDC setup request: both `mgmt` and `preprod` now require owner deployment review
+and allow only branch `main`; the REST API read-back verified those controls.
+This does not prove federation or a live wrong-branch denial.
 
-F1/F2 live backend access, real JWT denial, F3 notification delivery and quota
-reductions remain unexecuted. The manual state-access workflow was not dispatched.
+## Native S3 locking follow-up
+
+The owner requested native S3 state locking. The AWS foundation root now declares
+an encrypted S3 backend with `use_lockfile = true`. Administrative state uses
+`foundations/aws.tfstate`, separately from the CI cluster keys. A private local
+override is documented only for creating the initial bucket; it must be removed
+before migration. No DynamoDB table or DynamoDB permission was added.
+
+The full foundation check script was rerun after this change with real cloud
+credentials disabled: exit 0. All five mocked Terraform plan runs passed, including
+new assertions for native lock-object permissions, no state-delete grant and no
+CI access to administrative state. Terraform validation/TFLint, Ansible lint,
+installer regression, all 25 manifest resources and redacted secret scanning
+passed again. The harmless bootstrap override and an account-backed plan are
+checked privately before execution; none of these checks migrates real state.
+
+An account-backed AWS foundation plan using owner-provided private inputs and
+temporary browser credentials reported 18 creates, 0 updates, 0 deletes. It is
+not a cluster plan and has not been applied. Raw output and the saved plan remain
+outside Git because they contain the real notification recipient. No AWS trust
+or state bucket was provisioned by the read-only plan.
+
+F1/F2 live backend access/locking, real JWT denial, F3 notification delivery and
+quota reductions remain unexecuted. The manual state-access workflow was not dispatched.
 Phase 0 runtime proof remains pending. No phase is declared deployed or complete
 by these offline checks; see [execution protocol](phase1-foundations.md).

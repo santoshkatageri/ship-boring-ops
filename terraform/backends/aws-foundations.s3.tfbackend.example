@@ -1,0 +1,7 @@
+# Administrative human bootstrap identity only; CI state roles cannot read this key.
+bucket              = "havcon-preprod-tfstate-OWNER_ACCOUNT_ID"
+key                 = "foundations/aws.tfstate"
+region              = "ap-south-2"
+encrypt             = true
+use_lockfile        = true
+allowed_account_ids = ["OWNER_ACCOUNT_ID"]

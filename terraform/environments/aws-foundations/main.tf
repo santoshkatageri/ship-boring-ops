@@ -24,3 +24,7 @@ output "state_role_arns" {
   description = "CI state-only roles."
   value       = module.foundation.state_role_arns
 }
+output "foundation_backend" {
+  description = "S3 native-locking configuration for administrative foundation state."
+  value       = module.foundation.foundation_backend
+}

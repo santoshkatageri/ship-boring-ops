@@ -84,10 +84,12 @@ Before an account-backed plan or any apply, record approval in the phase PR and:
    data-source postcondition rejects a project linked to another billing account.
 3. Supply the budget email recipient privately or as an owner-approved non-secret
    input; confirm notification delivery. Do not put real `.tfvars` in Git.
-4. **Create/protect `mgmt` and `preprod` GitHub environments before enabling AWS
-   trust.** Set custom deployment branch policies to allow only `main`, and
-   configure the owner's chosen reviewers. The current repository environment
-   listing returned `[]`; none were created by this work.
+4. **Protect `mgmt` and `preprod` GitHub environments before enabling AWS
+   trust.** At the owner's request on 2026-12-12, both environments were created
+   with a branch policy allowing only branch `main` and required reviewer
+   `santoshkatageri`. Self-review is allowed so the owner can approve a manually
+   dispatched job. Read-back verified both policies. Recheck them before apply;
+   this configuration is not proof of successful OIDC or a wrong-branch denial.
 5. AWS's supported GitHub conditions are `aud` and `sub`. An environment subject
    does not also encode the branch, so AWS trust depends on the GitHub environment
    branch policy. An unsupported `token...:ref` IAM condition is not a substitute.
@@ -106,13 +108,16 @@ bootstrap identity. Keep bootstrap state in a private directory on an encrypted
 disk; do not run initial apply from a synced project directory. Inspect the
 account-backed plan before applying. This agent has not run such a plan/apply.
 
-Foundation roots initially use Terraform's local backend so they can create
-the state storage they need. After creation, migrate their own bootstrap state
-to a reviewed durable administrative backend. The CI state-only roles deliberately
-do not gain permissions to change their own trust or administer foundation state.
-They cover the exact `mgmt/cluster.tfstate` and `preprod/cluster.tfstate` objects.
-Keep the bootstrap-state migration separate from the per-cluster backend examples
-in `terraform/backends/`; do not point different roots at the same state key.
+The AWS foundation root declares an encrypted S3 backend with native locking
+(`use_lockfile = true`). Its first bootstrap needs a temporary local-backend
+override in a private copy because its buckets do not exist yet. After approved
+creation, remove that override and migrate to `foundations/aws.tfstate` in the
+preprod state bucket. Follow [the S3 bootstrap and migration procedure](aws-s3-state.md).
+The GCP foundation root still needs a separately reviewed administrative backend;
+the AWS change does not claim that its state has been migrated.
+The CI state-only roles deliberately cannot administer foundation state or change
+their own trust. They cover only `mgmt/cluster.tfstate` or `preprod/cluster.tfstate`
+and the corresponding `.tflock` object. No DynamoDB locking table is used.
 
 After owner approval/provisioning and owner merge, configure non-secret GitHub
 environment variables: `AWS_ACCOUNT_ID` for both environments, and
