@@ -33,7 +33,7 @@ Each check must be runnable by a person and produce visible evidence (command ou
 |:--|:--|:--|
 | F1 | Remote Terraform state per cluster (S3 or GCS), versioned, locked, access via OIDC-assumed role | `terraform init` works from GitHub Actions with no stored cloud keys |
 | F2 | GitHub Actions OIDC trust: AWS IAM OIDC provider and GCP Workload Identity Federation, conditions pinned to repo `santoshkatageri/ship-boring-ops` and a GitHub environment | A workflow from another repo or an unprotected branch is denied (negative test in PR) |
-| F3 | Budgets and anomaly alerts at 50/80/100% of ceiling D6; lowered quotas | Budget objects listed; test alert received at the configured address |
+| F3 | Budget alerts at GCP 50/70/90 of 100 and AWS 25/35/45 of 50, plus forecast alerts; lowered quotas; spot pools capped at 2 nodes, CA `--max-nodes-total` 3 | Budget objects listed; test alert received at the configured address |
 | F4 | CI: `terraform fmt/validate`, `tflint`, `ansible-lint`, `kustomize build`, `kubeconform`, secret scanning | Workflow green on the PR |
 
 ### Phase 2: mgmt cluster (GCP)
@@ -68,6 +68,20 @@ Each check must be runnable by a person and produce visible evidence (command ou
 ### Phase 4 and 5
 Backstage (or lighter alternative per D4) behind the same Dex; per-pod cloud identity via self-hosted ServiceAccount issuer; backup and restore rehearsal; argocd-agent evaluation. Acceptance checks to be written when D4 and the spike results are in.
 
+## Values Codex needs from the owner (do not guess; ask in the PR)
+
+| Value | Status |
+|:--|:--|
+| GitHub organization name (free org, owner has one) | **Needed**, answers O2; also the team names to map to Argo roles (for example admins, viewers) |
+| GCP project ID and billing account; AWS account ID | Needed (D1, D2) |
+| Regions | Needed (D3) |
+| Registrar / DNS host for `learnwithsk.dev`, delegation allowed | Needed (O1) |
+| Currency of credits (assumed USD) and credit type on GCP (free trial or other) | Needed (D6, section 7.1) |
+| Admin source IP for the API firewall rule | Needed |
+| Decision D10 (tear down or pay at credit expiry) | Needed before day 75 |
+
+Budget inputs from the owner: GCP about $100/month for 90 days, AWS about $50/month for 4 months, both from credits granted 2026-12-11. All alert thresholds and caps derive from these (design section 7.1).
+
 ## Open questions and unknowns (flag, do not guess)
 
 | # | Unknown | Resolve by |
@@ -78,6 +92,8 @@ Backstage (or lighter alternative per D4) behind the same Dex; per-pod cloud ide
 | U4 | Backstage OIDC config keys against Dex (page body was not read) | Read `backstage.io/docs/auth/oidc` before Phase 4 |
 | U5 | OpenCost on self-managed K3s with cloud pricing integration | Phase 2 M7 |
 | U6 | K3s network policy controller present and enforcing on chosen version | M8 |
+| O2 | GitHub organization name and team names | **Answered in part** (free org exists); name needed from owner |
+| O3 | Can a GCP free-trial account run Spot VMs, an external IP and the quotas this design needs | Phase 0 |
 | O1 | Registrar and DNS provider of `learnwithsk.dev`; delegation allowed? | Ask Santosh; no DNS changes before the answer |
 | U8 | Federated (keyless) auth for cert-manager and ExternalDNS DNS solvers | Phase 1 spike |
 | U7 | All price figures | AWS and GCP calculators, before Phase 1 sign-off |

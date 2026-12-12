@@ -102,7 +102,7 @@ also be applied by kubelet config at join; CA does not set them [verified, CA AW
 
 | Option | Cost | Trade |
 |:--|:--|:--|
-| **Dex federating GitHub** (recommended to start) | $0, already bundled with Argo CD | Argo CD docs say to use Dex when you want connector features such as mapping GitHub org/team membership to groups; Dex default storage is in-memory and unsafe with multiple replicas, and Dex logins don't refresh tokens [verified: [Argo CD user management](https://argo-cd.readthedocs.io/en/stable/operator-manual/user-management/)]. Needs a free GitHub **organization** (teams give groups). Backstage then uses its OIDC provider against Dex ([Backstage OIDC docs](https://backstage.io/docs/auth/oidc), listed in search results; page body not read, so config keys are **[spike]**). |
+| **Dex federating GitHub** (recommended to start) | $0, already bundled with Argo CD | Argo CD docs say to use Dex when you want connector features such as mapping GitHub org/team membership to groups; Dex default storage is in-memory and unsafe with multiple replicas, and Dex logins don't refresh tokens [verified: [Argo CD user management](https://argo-cd.readthedocs.io/en/stable/operator-manual/user-management/)]. Needs a GitHub **organization** (teams give groups); you have a free one, name still needed (O2). Backstage then uses its OIDC provider against Dex ([Backstage OIDC docs](https://backstage.io/docs/auth/oidc), listed in search results; page body not read, so config keys are **[spike]**). |
 | Keycloak / Authentik / Zitadel self-hosted | $0 licence, 1 to 2 GB RAM, more ops | Real user management, MFA policy, but one more stateful service on a small cluster. |
 | Managed (Google Workspace, Entra, Okta, Auth0) | Varies | Least ops; needs an account we do not know you have. |
 
@@ -231,10 +231,41 @@ conservatively. Verify with the AWS and GCP calculators before committing; do no
 | SSM/Secrets/Budgets | low volume | ~2 |
 | **Total** | | **~50 (range 40 to 80)** |
 
-Combined roughly **$120/month (range $100 to $180)**. The largest levers: stopping preprod off-hours, using a 1-year
-commitment on the two permanent nodes, and skipping Backstage until needed. The biggest hidden cost risk is
-data egress between GCP and AWS for Argo sync and image pulls; keep images in GHCR and the repo on GitHub so
-hub-to-spoke traffic is small.
+Combined roughly **$120/month (range $100 to $180)**. The largest levers: skipping Backstage until needed, stopping
+preprod off-hours, and spot sizing. The biggest hidden cost risk is data egress between GCP and AWS for Argo sync and
+image pulls; keep images in GHCR and the repo on GitHub so hub-to-spoke traffic is small.
+
+### 7.1 Fit against your credits
+
+You gave: **AWS 200 credits valid 4 months, GCP 300 credits valid 90 days, granted 2026-12-11.** I assume USD; please confirm.
+That is about **$50/month on AWS** and **$100/month on GCP**.
+
+| Cloud | Ceiling | Estimate | Fit |
+|:--|--:|--:|:--|
+| GCP mgmt | ~100 | ~70 (60 to 100) | Fits, about $90 of slack over 90 days |
+| AWS preprod | ~50 | ~50 (40 to 80) | **Tight: no headroom, could exceed.** Use the trimmed variant |
+
+**Trimmed AWS variant [estimate]:** permanent node t4g.small (2 GB) instead of t4g.medium (about $12 vs $25), spot pool kept at
+minimum 0 and capped at 2 nodes (average 0.3 node, about $3), 30 GB gp3 (about $2.5), one public IPv4 only (about $4),
+no NAT, no Backstage on preprod. Total about **$25 to $30**, leaving room for traffic tests. Risk: 2 GB is enough for a
+K3s server plus Cluster Autoscaler, NTH and ingress, but it must be proven in Phase 0 **[spike]**. If it does not fit,
+fall back to t4g.medium and stop the permanent node off-hours (decision D8), which also lands near $30 to $35.
+GCP needs no trim, but the same 0 to 2 spot cap applies.
+
+**What credits do and do not cover.** Verify again at signup; these are the only facts I checked:
+- AWS promotional credits are not applied to AWS Marketplace, Route 53 domain registration or transfer, support plans, or **upfront fees for Savings Plans and Reserved Instances** [verified: [AWS credit terms](https://aws.amazon.com/awscredits/)]. So: no upfront commitments, and no paid support plan, during the credit period. Credit that is redeemed stops at the expiry date; unused credit is forfeited and not refunded [verified, same page]. Whether Route 53 hosted zones, Cost Anomaly Detection or Budgets are charged or covered is not stated there; they are small and I have not assumed either way.
+- If the GCP 300 is the standard free trial ("$300 for 90 days"): when it ends by spend or by date, workloads are shut down; you can upgrade within 30 days to recover resources and data; otherwise workloads are deleted and you are not charged; nothing is charged unless you manually upgrade [verified: [Google Cloud Free Trial FAQs](https://cloud.google.com/signup-faqs?hl=en)]. The page does not list which products are excluded and does not mention Spot VMs, external IPs or quota limits on trial accounts, so **whether a trial account can run this design is a Phase 0 check [spike]**, along with whether it is a trial or another credit type.
+
+**When credits run out (decision D10).**
+- *Recommendation: tear down by default; pay only if you choose to.* Everything is in Git and Terraform, so a rebuild is one apply plus the bootstrap runbook. Keep the stop date visible: calendar reminders at 30 and 14 days before expiry on each cloud, and a `teardown.md` runbook (section 8).
+- **GCP is the cliff.** The hub lives there, and a trial account is shut down at expiry and deleted after the 30-day grace unless upgraded [verified]. The hub is the part that must survive. Choices at day 75: upgrade GCP to a paid account (the design costs about $70/month there), or move the hub to AWS while AWS credits last, or rebuild it elsewhere.
+- **Do not keep Terraform state or backups only in the GCP trial project.** Put state and backups where they outlive it (the AWS account while it has credits, or a bucket you keep paying for). Otherwise the deletion takes the way to rebuild with it.
+- **AWS:** at expiry the account bills normally (I infer this from the credit terms; I did not find an explicit statement). Tear down or accept about $30 to $50/month.
+
+**Guardrails sized to the ceilings** (budgets only alert; the caps are the hard stop):
+- Budget alerts: GCP at 50, 70, 90 (of 100) and a forecast alert; AWS at 25, 35, 45 (of 50) and a forecast alert. All set below the ceiling so you hear before it is reached.
+- Hard stops: spot pool max 2 nodes per cloud; CA `--max-nodes-total` 3; CPU quotas lowered to match; no load balancers, no NAT Gateway, no managed databases.
+- A weekly check of remaining credit balance on both consoles (`cost-review.md`); I did not verify that either budget tool tracks credit balance.
 
 ## 8. Rollout plan (each phase is its own PR, each gated on your approval)
 
@@ -262,7 +293,8 @@ hub-to-spoke traffic is small.
 | D3 | Regions (latency to you, spot price, hub-to-spoke traffic) | One region each, pick nearest to you; tell me where you are |
 | D4 | IdP and IDP: Dex+GitHub now, Backstage later or now? | Dex + GitHub org, Backstage in phase 4 |
 | D5 | Domain: `learnwithsk.dev` (provided). Remaining: who hosts its DNS (registrar, Cloudflare, Route53 or Cloud DNS) and whether to delegate subdomains | Delegate `mgmt.` and `preprod.` zones to the cloud DNS of each cluster, or one zone in Cloud DNS |
-| D6 | Monthly budget ceiling per cloud | Per cloud: 1.5x the estimate, alerts at 50/80/100% |
+| D6 | Monthly ceilings (answered): about $100 GCP, about $50 AWS, from your credits. Confirm currency is USD | Use them; AWS uses the trimmed variant (section 7.1) |
+| D10 | What happens when credits expire: tear down, or pay | Tear down by default; decide before day 75 for GCP whether the hub moves or the account is upgraded |
 | D7 | Hub to preprod credential model | Option A now, evaluate argocd-agent before prod |
 | D8 | Allow stopping the preprod permanent node off-hours | Yes, if preprod is not used overnight |
 | D9 | OK to run the phase 0 spike (small, short-lived spend) once accounts exist | Yes |
