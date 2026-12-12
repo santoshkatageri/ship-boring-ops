@@ -74,13 +74,20 @@ Backstage (or lighter alternative per D4) behind the same Dex; per-pod cloud ide
 |:--|:--|
 | GitHub organization name (free org, owner has one) | **Needed**, answers O2; also the team names to map to Argo roles (for example admins, viewers) |
 | GCP project ID and billing account; AWS account ID | Needed (D1, D2) |
-| Regions | Recommended AWS ap-south-2 (enable the opt-in region first), GCP asia-south1; owner to confirm (D3) |
+| AWS region | **Decided: `ap-south-2` (Hyderabad)**. Terraform variable default; all AWS resources and state live there |
+| GCP region | **Open**: provisional `asia-south1`, pending the Pricing Calculator comparison (U9) |
 | Registrar / DNS host for `learnwithsk.dev`, delegation allowed | Needed (O1) |
 | Currency of credits (assumed USD) and credit type on GCP (free trial or other) | Needed (D6, section 7.1) |
 | Admin source IP for the API firewall rule | Needed |
 | Decision D10 (tear down or pay at credit expiry) | Needed before day 75 |
 
 Budget inputs from the owner: GCP about $100/month for 90 days, AWS about $50/month for 4 months, both from credits granted 2026-12-11. All alert thresholds and caps derive from these (design section 7.1).
+
+## Prerequisites for the owner (before any AWS work)
+
+1. **Enable the Hyderabad region** (`ap-south-2` is opt-in and off by default) in the new AWS account: Billing and Account settings, AWS Regions, Enable. Enabling takes a while to complete; confirm the status shows enabled before Phase 0. Verify the exact console path in the AWS Account Management docs, which I have not read.
+2. Create IAM/OIDC trust for GitHub in that account (Phase 1) only after the region is enabled; IAM is global, but regional service endpoints for `ap-south-2` are not usable until enablement finishes.
+3. Confirm the Phase 0 instance types exist in Hyderabad (`aws ec2 describe-instance-type-offerings --region ap-south-2`): t4g.small, t4g.medium, m6g.large, t3.medium.
 
 ## Open questions and unknowns (flag, do not guess)
 

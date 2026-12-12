@@ -161,7 +161,7 @@ Findings:
 - Spot data is stale (March 2026): re-run the query before Phase 1 (method in the spec). Use two or three instance types in the ASG, not one, as the CA README advises.
 - Public IPv4 is $0.005 per in-use address-hour (about $3.65/month), checked for us-east-1 only in the VPC price list published 2026-12-10; I assume it is flat across regions.
 
-**AWS recommendation: `ap-south-2` (Hyderabad), runner-up `ap-south-1` (Mumbai).** Same price, better interruption rates on the advisor data, both in India. If opting in the region causes friction or a needed service is missing, use Mumbai with t4g.small / t3.medium workers (r1 to r2 there), not t4g.medium.
+**AWS: `ap-south-2` (Hyderabad), chosen by the owner on 2026-12-12; runner-up `ap-south-1` (Mumbai).** Same price, better interruption rates on the advisor data, both in India. If opting in the region causes friction or a needed service is missing, use Mumbai with t4g.small / t3.medium workers (r1 to r2 there), not t4g.medium.
 
 **GCP.** India has `asia-south1` (Mumbai) and `asia-south2` (Delhi) [verified: [Spot VM pricing page](https://cloud.google.com/spot-vms/pricing) region list]. Google publishes no spot-availability or interruption-rate advisor that I found; the docs only say Spot VMs can be preempted at any time and may not always be available [verified earlier, Spot VM docs]. My provisional pick is **`asia-south1` (Mumbai), runner-up `asia-south2` (Delhi)**, chosen for proximity, maturity and being the same metro as AWS Mumbai. This is a choice by geography, not by price. **Before Phase 1, compare asia-south1, asia-south2 and `us-central1` in the Google Cloud Pricing Calculator for the e2-standard-2 permanent node and Spot e2-standard-2.** If a US region saves enough to matter against the $100 ceiling, the hub does not need low latency to you, so the choice is open.
 
@@ -327,7 +327,7 @@ GCP needs no trim, but the same 0 to 2 spot cap applies.
 |:--|:--|:--|
 | D1 | GCP project and billing account (new project just for `mgmt`) | New dedicated project |
 | D2 | AWS account (new, ideally under AWS Organizations) | New dedicated account for preprod |
-| D3 | Regions (section 2.8) | AWS `ap-south-2` Hyderabad (opt-in; runner-up `ap-south-1`); GCP `asia-south1` Mumbai provisionally, subject to the price check |
+| D3 | Regions (section 2.8) | **AWS decided by owner 2026-12-12: `ap-south-2` Hyderabad** (opt-in; owner must enable it, see spec prerequisites). GCP **open**: `asia-south1` Mumbai provisionally, pending the Pricing Calculator comparison |
 | D4 | IdP and IDP: Dex+GitHub now, Backstage later or now? | Dex + GitHub org, Backstage in phase 4 |
 | D5 | Domain: `learnwithsk.dev` (provided). Remaining: who hosts its DNS (registrar, Cloudflare, Route53 or Cloud DNS) and whether to delegate subdomains | Delegate `mgmt.` and `preprod.` zones to the cloud DNS of each cluster, or one zone in Cloud DNS |
 | D6 | Monthly ceilings (answered): about $100 GCP, about $50 AWS, from your credits. Confirm currency is USD | Use them; AWS uses the trimmed variant (section 7.1) |
