@@ -15,6 +15,9 @@ import shutil
 import sys
 shutil.copytree("terraform", Path(sys.argv[1]) / "terraform",
                 ignore=shutil.ignore_patterns(".terraform", "*.tfstate", "*.tfstate.*", "*.tfvars"))
+# TFLint evaluates the legacy AWS root's file() expression. A non-credential
+# fixture prevents any dependency on the caller's real ~/.ssh public-key file.
+(Path(sys.argv[1]) / "validation.pub").write_text("offline-validation-only\n")
 PY
 tf_platform=$(terraform version -json | python3 -c 'import json,sys; print(json.load(sys.stdin)["platform"])')
 for environment in aws-dev local-dev; do
@@ -24,7 +27,11 @@ for environment in aws-dev local-dev; do
   # Backend disabled; init downloads providers but never creates infrastructure.
   terraform -chdir="$tf_root" init -backend=false -input=false -lockfile=readonly
   terraform -chdir="$tf_root" validate
-  tflint --chdir="$tf_root"
+  if [ "$environment" = aws-dev ]; then
+    tflint --chdir="$tf_root" --var="ssh_public_key_path=$tf_check_dir/validation.pub"
+  else
+    tflint --chdir="$tf_root"
+  fi
 done
 (
   cd ansible

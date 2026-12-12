@@ -55,6 +55,8 @@ The existing lockfiles contain only macOS hashes. `terraform providers lock`
 adds authenticated checksums for the runner's platform in the temporary copies,
 then `init -lockfile=readonly` and validation run there. Provider selections stay
 locked; the repository lockfiles are never rewritten.
+For the legacy AWS root, TFLint receives a temporary text fixture for its
+`file(ssh_public_key_path)` expression. No real SSH key is read or generated.
 The CI workflow has `contents: read`, no OIDC permission, no cloud credentials,
 and no deployment job. Repository-wide lint expansion remains Phase 1 F4 work.
 
