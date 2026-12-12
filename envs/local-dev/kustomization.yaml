@@ -22,5 +22,5 @@ patches:
 
 images:
   - name: ghcr.io/santoshkatageri/public-gists-parser
-    newTag: sha-f2dfa6d
+    newTag: sha-b8eeb97
     newName: ghcr.io/santoshkatageri/public-gists-parser
