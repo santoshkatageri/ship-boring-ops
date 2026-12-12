@@ -6,8 +6,8 @@ metadata:
   namespace: public-gists-parser
   labels:
     app.kubernetes.io/name: public-gists-parser
-    kubenivarak.io/environment: prod
-    kubenivarak.io/role: production
+    havcon.io/environment: prod
+    havcon.io/role: production
 spec:
   ingressClassName: nginx
   rules:

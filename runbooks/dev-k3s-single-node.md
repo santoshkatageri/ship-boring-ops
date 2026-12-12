@@ -5,7 +5,7 @@ Deploys **dev only**. Nothing in this runbook touches `staging`, `prod` or `prod
 It deploys, in order:
 
 1. `public-gists-parser` from this repo (`envs/dev`)
-2. the KubeNivarak agent from `manifests/overlays/dev`
+2. the Havcon agent from `manifests/overlays/dev`
 
 The demo app goes first because the agent needs a workload to watch.
 
@@ -97,10 +97,10 @@ Requests are what the scheduler reserves; limits are the ceiling.
 
 | Workload | CPU req / limit | Mem req / limit |
 |:--|:--|:--|
-| kubenivarak-gateway | 100m / 500m | 256Mi / 512Mi |
+| havcon-gateway | 100m / 500m | 256Mi / 512Mi |
 | kubernetes-mcp-server | 100m / 500m | 128Mi / 512Mi |
 | opencost | 100m / 500m | 256Mi / 1Gi |
-| kubenivarak-watcher (CronJob) | 100m / 500m | 256Mi / 512Mi |
+| havcon-watcher (CronJob) | 100m / 500m | 256Mi / 512Mi |
 | public-gists-parser | 500m / 1 | 512Mi / 1Gi |
 | **Total** | **~0.9 / 3** | **~1.4Gi / 3.5Gi** |
 
@@ -116,14 +116,14 @@ The agent calls OpenAI over the network, so it does no heavy local compute.
   - `ghcr.io/santoshkatageri/public-gists-parser:0.1.0-dev`
   - `ghcr.io/santoshkatageri/kubenivarak:0.1.0-dev`
 - A Postgres database with `pgvector` and `pgmq` reachable from the cluster. The dev overlay sets
-  `KUBENIVARAK_STORE=postgres` but does not deploy a database. For dev, run one in-cluster on the
+  `HAVCON_STORE=postgres` but does not deploy a database. For dev, run one in-cluster on the
   `local-path` storage class or point `KN_DATABASE_URL` at an external instance.
 - Prometheus reachable at `prometheus-server.prometheus.svc.cluster.local`. OpenCost reads cost data
   from it; without Prometheus the FinOps side returns nothing.
 - The five secret values, exported in your shell (never committed):
 
 ```bash
-export KN_DATABASE_URL='postgresql://user:password@host:5432/kubenivarak'
+export KN_DATABASE_URL='postgresql://user:password@host:5432/havcon'
 export KN_SLACK_BOT_TOKEN='xoxb-...'
 export KN_SLACK_SIGNING_SECRET='...'
 export KN_GITHUB_TOKEN='ghp_...'
@@ -139,7 +139,7 @@ set -euo pipefail
 
 CTX="kn-dev"
 SHIP_BORING_OPS_DIR="$HOME/workspace/ship-boring-ops"
-KUBENIVARAK_DIR="$HOME/workspace/kubenivarak"
+HAVCON_DIR="$HOME/workspace/kubenivarak"
 
 : "${KN_DATABASE_URL:?export KN_DATABASE_URL first}"
 : "${KN_SLACK_BOT_TOKEN:?export KN_SLACK_BOT_TOKEN first}"
@@ -181,11 +181,11 @@ curl -fsS http://127.0.0.1:18080/octocat >/dev/null && echo "gists lookup OK"
 kill $PF_PID >/dev/null 2>&1 || true
 trap - EXIT
 
-echo "[5/9] Ensure kubenivarak namespace"
-kubectl --context "$CTX" create namespace kubenivarak --dry-run=client -o yaml | kubectl --context "$CTX" apply -f -
+echo "[5/9] Ensure havcon namespace"
+kubectl --context "$CTX" create namespace havcon --dry-run=client -o yaml | kubectl --context "$CTX" apply -f -
 
-echo "[6/9] Upsert kubenivarak secret"
-kubectl --context "$CTX" -n kubenivarak create secret generic kubenivarak-secrets \
+echo "[6/9] Upsert havcon secret"
+kubectl --context "$CTX" -n havcon create secret generic havcon-secrets \
   --from-literal=DATABASE_URL="$KN_DATABASE_URL" \
   --from-literal=SLACK_BOT_TOKEN="$KN_SLACK_BOT_TOKEN" \
   --from-literal=SLACK_SIGNING_SECRET="$KN_SLACK_SIGNING_SECRET" \
@@ -193,8 +193,8 @@ kubectl --context "$CTX" -n kubenivarak create secret generic kubenivarak-secret
   --from-literal=OPENAI_API_KEY="$KN_OPENAI_API_KEY" \
   --dry-run=client -o yaml | kubectl --context "$CTX" apply -f -
 
-echo "[7/9] Deploy kubenivarak agent (dev)"
-cd "$KUBENIVARAK_DIR"
+echo "[7/9] Deploy havcon agent (dev)"
+cd "$HAVCON_DIR"
 if [ "$INGRESS_CLASS" = "traefik" ]; then
   kubectl kustomize manifests/overlays/dev | sed 's/ingressClassName: nginx/ingressClassName: traefik/g' | kubectl --context "$CTX" apply -f -
 else
@@ -202,14 +202,14 @@ else
 fi
 
 echo "[8/9] Wait for gateway"
-kubectl --context "$CTX" -n kubenivarak rollout status deploy/kubenivarak-gateway --timeout=240s
-kubectl --context "$CTX" -n kubenivarak get pods,cronjobs,ingress
+kubectl --context "$CTX" -n havcon rollout status deploy/havcon-gateway --timeout=240s
+kubectl --context "$CTX" -n havcon get pods,cronjobs,ingress
 
 echo "[9/9] Run the watcher once"
-kubectl --context "$CTX" -n kubenivarak delete job kn-manual-1 --ignore-not-found
-kubectl --context "$CTX" -n kubenivarak create job --from=cronjob/kubenivarak-watcher kn-manual-1
-kubectl --context "$CTX" -n kubenivarak wait --for=condition=complete job/kn-manual-1 --timeout=300s
-kubectl --context "$CTX" -n kubenivarak logs job/kn-manual-1 --tail=200
+kubectl --context "$CTX" -n havcon delete job kn-manual-1 --ignore-not-found
+kubectl --context "$CTX" -n havcon create job --from=cronjob/havcon-watcher kn-manual-1
+kubectl --context "$CTX" -n havcon wait --for=condition=complete job/kn-manual-1 --timeout=300s
+kubectl --context "$CTX" -n havcon logs job/kn-manual-1 --tail=200
 
 echo "DONE: dev deployed and the watcher ran once."
 ```
@@ -218,7 +218,7 @@ echo "DONE: dev deployed and the watcher ran once."
 
 - `public-gists-parser` is `Ready` in namespace `public-gists-parser`, and both `/_health` and a
   real username lookup answer.
-- `kubenivarak-gateway` is `Ready` in namespace `kubenivarak`.
+- `havcon-gateway` is `Ready` in namespace `havcon`.
 - `kn-manual-1` completes, and its logs show a detected incident and a queued proposal.
 - A proposal appears in the dev Slack channel, and approving it opens a PR that touches only
   `envs/dev/`.
@@ -242,5 +242,5 @@ Only after all of those, move to the next environment.
 ```bash
 kubectl --context kn-dev delete -k envs/dev
 kubectl --context kn-dev delete -k manifests/overlays/dev
-kubectl --context kn-dev delete namespace kubenivarak
+kubectl --context kn-dev delete namespace havcon
 ```

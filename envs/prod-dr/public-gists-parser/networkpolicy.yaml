@@ -8,8 +8,8 @@ metadata:
   namespace: public-gists-parser
   labels:
     app.kubernetes.io/name: public-gists-parser
-    kubenivarak.io/environment: prod-dr
-    kubenivarak.io/role: disaster-recovery
+    havcon.io/environment: prod-dr
+    havcon.io/role: disaster-recovery
 spec:
   podSelector:
     matchLabels:

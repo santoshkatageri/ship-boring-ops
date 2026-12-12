@@ -2,7 +2,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 # Overlay for staging (role: staging, rollout position 2).
-# KubeNivarak opens remediation pull requests against the files listed here,
+# Havcon opens remediation pull requests against the files listed here,
 # so keep the paths stable.
 resources:
   - namespace.yaml

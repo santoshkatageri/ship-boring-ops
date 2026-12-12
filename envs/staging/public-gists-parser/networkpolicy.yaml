@@ -8,8 +8,8 @@ metadata:
   namespace: public-gists-parser
   labels:
     app.kubernetes.io/name: public-gists-parser
-    kubenivarak.io/environment: staging
-    kubenivarak.io/role: staging
+    havcon.io/environment: staging
+    havcon.io/role: staging
 spec:
   podSelector:
     matchLabels:

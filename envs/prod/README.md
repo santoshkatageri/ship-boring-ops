@@ -2,7 +2,7 @@
 
 This folder is the GitOps target for **prod**.
 
-KubeNivarak opens remediation pull requests against files under this folder via:
+Havcon opens remediation pull requests against files under this folder via:
 - `GITHUB_REPO=santoshkatageri/ship-boring-ops`
 - `GITHUB_ENV_DIR=envs/prod`
 
