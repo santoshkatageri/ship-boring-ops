@@ -1,0 +1,44 @@
+---
+- name: Require explicit spike inputs
+  ansible.builtin.assert:
+    that:
+      - phase0_cloud | default('') in ['aws', 'gcp']
+      - phase0_node_role | default('') in ['server', 'agent']
+      - phase0_k3s_version | default('') is match('^v[0-9]+\.[0-9]+\.[0-9]+\+k3s[0-9]+$')
+    fail_msg: Supply the approved cloud, node role and exact K3s release in the private inventory.
+
+- name: Read the installed K3s release
+  ansible.builtin.command: /usr/local/bin/k3s --version
+  register: phase0_verify_version
+  changed_when: false
+  check_mode: false
+
+- name: Check the approved release is installed
+  ansible.builtin.assert:
+    that: phase0_k3s_version in phase0_verify_version.stdout.split()
+
+- name: Read K3s configuration privately
+  ansible.builtin.slurp:
+    src: /etc/rancher/k3s/config.yaml
+  register: phase0_verify_config
+  no_log: true
+
+- name: Check explicit provider ID and disabled server components
+  ansible.builtin.assert:
+    that:
+      - >-
+        (phase0_verify_config.content | b64decode | from_yaml)['kubelet-arg']
+        | select('match', '^provider-id=' ~ ('aws:///' if phase0_cloud == 'aws' else 'gce://'))
+        | list | length == 1
+      - >-
+        phase0_node_role != 'server' or
+        ((phase0_verify_config.content | b64decode | from_yaml)['disable-cloud-controller'] | bool)
+      - >-
+        phase0_node_role != 'server' or
+        'servicelb' in (phase0_verify_config.content | b64decode | from_yaml)['disable']
+    fail_msg: The candidate configuration does not meet the Phase 0 contract.
+  no_log: true
+
+- name: Report only the verification outcome
+  ansible.builtin.debug:
+    msg: Candidate base config and installed release passed; verify runtime Node providerID separately.

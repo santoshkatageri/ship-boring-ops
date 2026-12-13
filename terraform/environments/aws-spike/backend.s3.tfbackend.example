@@ -1,0 +1,7 @@
+# Copy outside Git, replace ACCOUNT_ID, chmod 0600. Foundation must exist first.
+bucket              = "havcon-preprod-tfstate-ACCOUNT_ID"
+key                 = "spikes/aws-k3s.tfstate"
+region              = "ap-south-2"
+encrypt             = true
+use_lockfile        = true
+allowed_account_ids = ["ACCOUNT_ID"]
