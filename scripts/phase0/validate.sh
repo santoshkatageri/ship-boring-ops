@@ -4,7 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 python3 -m unittest discover -s scripts/phase0 -p 'test_*.py' -v
 sh -n platform/spikes/metadata/base/probe-metadata.sh
-bash -n scripts/phase0/aws-runtime.sh terraform/modules/aws-k3s/templates/bootstrap.sh
+bash -n scripts/phase0/aws-runtime.sh
+bash -n terraform/modules/aws-k3s/templates/bootstrap.sh
 terraform fmt -check -recursive terraform
 tf_check_dir=$(mktemp -d)
 trap 'rm -rf "$tf_check_dir"' EXIT
