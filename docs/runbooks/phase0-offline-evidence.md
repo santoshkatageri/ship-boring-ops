@@ -1,38 +1,41 @@
 # Phase 0 offline validation evidence
 
-Run on 2026-12-12 from `codex/phase0-k3s-spike`, branched from `main` at
+Updated 2026-12-13 on `codex/phase0-k3s-spike`, branched from `main` at
 `8528b2ba7608d3a9e4458ca90297de533128e25d`.
 
-Command: `bash scripts/phase0/validate.sh`, with the pinned tools on PATH.
-Exit status: **0**. This validates preparation only; it does not satisfy the
-cloud spike exit criteria.
+The expanded validator is `bash scripts/phase0/validate.sh`. Local checks passed
+in stages after correcting mock fixtures. The full first run reached mock tests;
+those initially failed because a volume-ID fixture was missing, then all five
+passed after correction. The remaining checks were completed separately. GitHub
+CI runs the complete command on the published head. No live cloud acceptance is
+inferred from these results.
 
 | Check | Observed result |
-|:--|:--|
-| Python probe regressions | 17 tests, all passed; covers HTTP 401/403, broken positive controls, unexpected curl failures, empty/wrong-cloud/wrong-region node snapshots, wrong GCP project, missing taints, duplicate provider IDs and the 3-node cap. |
-| Shell syntax | `sh -n platform/spikes/metadata/base/probe-metadata.sh` passed. |
-| Terraform format | `terraform fmt -check -recursive terraform` passed; existing files unchanged. |
-| Terraform init | Temporary copies of both existing roots; `providers lock -platform=<runner-platform>` adds verified platform checksums before `init -backend=false -input=false -lockfile=readonly`. Repository lockfiles unchanged. No account authentication or backend access. |
-| Terraform validate | `aws-dev` and `local-dev`: `Success! The configuration is valid.` |
-| TFLint | Both environment roots: exit 0, default Terraform ruleset. The legacy AWS root receives a temporary text fixture for `ssh_public_key_path`; no real SSH key is needed. No cloud-specific rule plugin claimed. |
-| Ansible lint | `ansible-lint --offline playbooks/phase0-verify.yml`: 0 failures, 0 warnings, 2 files; production profile. Existing Ansible roles were not modified or declared lint-clean. |
-| Kustomize + strict kubeconform | Scale: 2 valid resources. AWS metadata: 3 valid. GCP metadata: 3 valid. Isolation: 1 valid. All: 0 invalid, 0 errors, 0 skipped. |
-| Gitleaks | `gitleaks dir --redact --no-banner .`: no leaks found. |
-| Plan | No Phase 0 Terraform resources added. No account-backed plan run; this is not a deployable cloud plan. |
-| Protected paths | No changes to `.abacus.donotdelete`, `envs/`, existing Terraform, platform/local-dev, app-of-apps, local-dev runbooks or existing Ansible roles. |
+| --- | --- |
+| Python regressions | 25 passed: original 17 probe checks plus 8 runtime-boundary checks covering foundation/wrong state keys, accounts, locking, unrelated/default resources, missing tags, ASG tag schema, partial plans and replacements. |
+| Shell syntax | Metadata probe `sh -n`; new bootstrap/guarded runner `bash -n`: passed. Bootstrap not executed on a real VM. |
+| Terraform format | `terraform fmt -check -recursive terraform`: passed. |
+| Terraform init/validate | Temporary copies of `aws-dev`, `local-dev`, `aws-spike`; authenticated platform checksums, backend disabled; all valid. Existing lockfiles unchanged. |
+| AWS mock plan tests | 5 passed: metadata/disk/API/IAM/Spot/user-data-size contract; reject broad API CIDR, restore without backup, unquiesced snapshot and wrong account. No AWS API authentication or real resource plan. |
+| TFLint | All three roots: passed, default Terraform rules. Legacy AWS SSH-file expression uses an inert text fixture. |
+| Ansible lint | Read-only Phase 0 verifier, run from `ansible/`: 0 failures/warnings, 2 files, production profile. Existing roles unchanged. |
+| Strict kubeconform | Four probe builds: 9 valid; pinned CA/NTH bundle: 10 valid. No invalid/errors/skips. |
+| Gitleaks | Redacted directory scan: no leaks. No tokens, real inputs, plans or state committed. |
+| Cloud execution | No account-backed runtime plan, apply, cluster call or resource creation. S1/S2/S4/S6/S7/Exit remain unexecuted. |
 
-Tools: Terraform 1.16.4; TFLint 0.60.0; Kustomize 5.7.1; kubeconform 0.7.0;
-Gitleaks 8.24.3; Python 3.12; ansible-lint 25.12.0; ansible-core 2.19.4.
-The new CI workflow uses Python 3.12 because the installed system Python 3.15
-is incompatible with this ansible-lint release; no system Python was changed.
-The first Linux run exposed macOS-only provider hashes in the existing locks;
-validation now adds runner-platform hashes only in a temporary copy.
-The next run exposed the legacy AWS root's default `~/.ssh` file dependency in
-TFLint; validation supplies an inert temporary text fixture instead.
+Tools: Terraform 1.16.4, AWS provider 6.75.0, Python 3.12, TFLint 0.60.0,
+Kustomize 5.7.1, kubeconform 0.7.0, Gitleaks 8.24.3, ansible-lint 25.12.0,
+ansible-core 2.19.4. Tool installation verifies official checksums. Temporary
+provider-platform hashes are added outside Git; CI has no cloud credentials,
+OIDC permissions or deployment job.
 
-Offline validation used no Kubernetes context, no cloud credentials, no apply,
-and no mutating AWS/gcloud command. Cloud spend created by this work: $0.
-The PR must also have green GitHub checks before readiness is claimed.
+The new root/module, scripts, runbook and this evidence are Phase 0 preparation.
+Protected paths (`.abacus.donotdelete`, `envs/`, local-dev, app-of-apps, existing
+Terraform/Ansible implementations) remain unchanged. The legacy AWS NAT/bastion
+module must not be applied for this design.
 
-Live status remains [AWS BLOCKED](spike-results-aws.md) and
-[GCP BLOCKED](spike-results-gcp.md). Phase 1 has not started.
+Foundation code is in separate PR #5 and awaiting its owner phase-approval gate.
+The owner explicitly requires retaining foundation resources. Only the spike
+root may be destroyed after validation; native S3 state history remains retained.
+[AWS live result](spike-results-aws.md) and [GCP live result](spike-results-gcp.md)
+remain BLOCKED. Neither local checks nor green CI count as a Phase 0 live pass.

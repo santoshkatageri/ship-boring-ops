@@ -18,3 +18,8 @@ id_ed25519*
 .phase0-evidence/
 __pycache__/
 *.pyc
+
+# Saved plans and local bootstrap backend overrides may contain private inputs.
+*.tfplan
+*.tfplan.*
+bootstrap_backend_override.tf.json

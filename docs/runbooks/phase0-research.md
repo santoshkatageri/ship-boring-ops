@@ -3,7 +3,8 @@
 Checked 2026-12-12. Documentation findings are not cloud acceptance results.
 Source code references use the upstream revision actually inspected,
 `a79fdcf38d45b92e124357730b412355847b1cc8`. It is a research revision, not a
-deployment release pin. K3s/CA/NTH versions must still be selected and verified.
+deployment release pin. The original research below predates release selection; the AWS preparation
+update at the end records pins selected on 2026-12-12. Live verification remains open.
 
 | ID | Finding | Remaining proof / blocker |
 |:--|:--|:--|
@@ -115,3 +116,22 @@ PY
 
 The single static credential exception remains the zone-scoped Cloudflare token.
 No API key or service-account key is created to bypass these unknowns.
+
+## AWS runtime preparation, 2026-12-13
+
+The separate `aws-spike` root now pins K3s v1.36.7+k3s1, matching CA v1.36.2
+and NTH v1.25.7. See [provenance](../../terraform/modules/aws-k3s/UPSTREAM.md)
+and [lifecycle runbook](aws-k3s-runtime.md). One t4g.medium permanent server,
+same-shape ARM Spot alternatives, scoped instance-role bootstrap/CA permissions,
+IMDSv2 hop limit one, no public SSH, native S3 locking, and optional quiesced
+SQLite disk snapshot/isolated restore are implemented for review. Terraform
+never stores token values; the server publishes an agent-only secure token.
+These choices narrow candidates; they resolve no live acceptance criterion.
+Selected-node AEMM setup and all live S1/S2/S4/S6/S7 results remain open. GCP
+inputs/provisioning remain blocked. The foundation apply is awaiting its owner
+phase-approval gate; no resources were created by this preparation.
+
+The owner explicitly requires retaining foundation resources after runtime
+validation. Foundation state is outside the disposable root. A fail-closed plan
+checker rejects foundation keys/types, wrong account/backend, unrelated resources
+and missing spike tags; teardown still needs provider-side absence evidence.

@@ -1,6 +1,6 @@
 # Phase 0: preparation and evidence protocol
 
-Status, 2026-12-12: **preparation only; live acceptance is blocked**. This branch
+Status, 2026-12-13: **preparation only; live acceptance is blocked**. This branch
 starts at `main` (`8528b2b`), not the design branch. The reference is
 [design PR #3](https://github.com/santoshkatageri/ship-boring-ops/pull/3), specifically
 [implementation spec at 08a9ffa](https://github.com/santoshkatageri/ship-boring-ops/blob/08a9ffab8b69bcb68da144b277ff0a3016875cc8/docs/design/implementation-spec.md).
@@ -8,17 +8,18 @@ The design documents are not copied or merged into this branch.
 
 ## Boundary and prerequisites
 
-This PR provides verification tools and scratch workloads. It does not yet provide
-cloud provisioning modules, a bootstrap/join-token implementation, a deployable CA/NTH
-installation, or a completed spike. Do not apply the existing `aws-dev` environment:
-it creates a bastion and NAT Gateway and does not implement this design.
+This PR provides verification tools, scratch workloads, and a separate disposable
+AWS K3s runtime root. The AWS module/bootstrap and CA/NTH installation are prepared;
+no cloud spike has run. See [AWS lifecycle and retained-foundation runbook](aws-k3s-runtime.md).
+Do not apply the existing `aws-dev` root: it creates a bastion and NAT Gateway.
 
-Before adding or running cloud provisioning to this same Phase 0 PR, resolve the
-blocking unknowns in [the research record](phase0-research.md), choose matching
-K3s/CA release pins, and supply account/project details. Before any cloud mutation,
-the owner must approve a concrete plan and short-lived spend in the PR. A general
-request to continue work or permission to use a browser does not replace that gate.
-Do not create foundations or start Phase 1 on this branch.
+AWS account, Hyderabad enablement and private owner inputs were verified outside
+Git. K3s v1.36.7+k3s1 / CA v1.36.2 / NTH v1.25.7 are pinned; runtime compatibility
+is unproven. GCP project/billing inputs, selected-node AEMM setup and live acceptance
+remain open in [the research record](phase0-research.md). Before cloud mutation,
+the original task requires concrete owner phase approval in the PR unless the
+owner explicitly waives that gate. Foundations are prepared separately in PR #5.
+**Foundation resources must remain after runtime validation and teardown.**
 
 Owner inputs requested in the PR:
 
@@ -48,8 +49,8 @@ bash scripts/phase0/validate.sh
 
 The installer verifies official release SHA256 lists. The script runs probe
 regressions, Terraform formatting and validation of temporary copies of existing
-roots (backend off), TFLint, lint for the new read-only Ansible role, four Kustomize
-builds with strict kubeconform validation, and redacted secret scanning. It never
+roots (backend off), mocked AWS spike security/negative tests, TFLint, lint for the new read-only Ansible role, four Kustomize
+builds plus pinned CA/NTH manifests with strict kubeconform validation, and redacted secret scanning. It never
 contacts a cluster or a cloud account. Provider/schema downloads need internet.
 The existing lockfiles contain only macOS hashes. `terraform providers lock`
 adds authenticated checksums for the runner's platform in the temporary copies,
@@ -60,9 +61,9 @@ For the legacy AWS root, TFLint receives a temporary text fixture for its
 The CI workflow has `contents: read`, no OIDC permission, no cloud credentials,
 and no deployment job. Repository-wide lint expansion remains Phase 1 F4 work.
 
-No new Terraform configuration is included, so there is no Phase 0 resource plan.
-Existing cloud roots cannot be planned without real accounts; do not use fake
-account credentials or call a backend-free plan an account-free plan.
+The new `aws-spike` root has account-free Terraform **mock** plan tests, not an
+account-backed deployment plan. Existing roots retain backend-disabled schema checks.
+Do not use fake credentials to run real cloud providers or claim mocks prove capacity.
 
 ## Live checks after approval and provisioning
 
@@ -141,8 +142,7 @@ kubectl --context "$CTX" -n kube-system logs deployment/cluster-autoscaler --tim
 kubectl --context "$CTX" -n phase0-spike scale deployment/scale-probe --replicas=0
 ```
 
-`cluster-autoscaler` is the required name for the future spike installation;
-adjust these commands if its reviewed release uses a different name. Wait for
+`cluster-autoscaler` is the pinned spike installation name. Wait for
 the configured CA scale-down delay, then save the group state, node snapshot and
 CA logs again. PASS requires Pending → Running with exactly one added worker,
 then the cloud group back at 0 and only the permanent node left. Save failure
@@ -156,8 +156,8 @@ while streaming node events. For S4 use the
 with pinned, verified AEMM/NTH releases, IMDS mode and a fixed event time. Limit
 the mock-configured NTH to the selected spot test node; do not aim a mock at all
 nodes or the server. That document confirms `instanceMetadataURL` and
-`aemm.spot.time`; chart installation is intentionally blocked until pins and
-node-selection values are verified. Restore NTH to real IMDS after the test.
+`aemm.spot.time`; the selected-node AEMM mock setup remains blocked until its own pinned release
+and node-selection values are verified. The real-IMDS NTH DaemonSet is prepared. Restore NTH to real IMDS after the test.
 
 For S5 use an approved Spot VM stop as permitted by the spec. Before execution,
 review the concrete `gcloud compute instances stop` command with project, zone
@@ -229,8 +229,9 @@ previously created non-secret ConfigMap marker. Save marker contents/UID, snapsh
 and restored-disk metadata, status output, elapsed time and the scoped IAM policy.
 An API reporting a snapshot READY is not a successful restore.
 
-The snapshot/restore Terraform and exact provider arguments remain **unimplemented**
-until reviewed; do not substitute unverified CLI invocations. See
+AWS snapshot/restore Terraform is now prepared behind explicit second-stage flags;
+follow the quiescence and isolated-restore procedure in [the AWS runbook](aws-k3s-runtime.md).
+GCP snapshot/restore remains unimplemented. Neither has been exercised live. See
 [K3s backup requirements](https://docs.k3s.io/datastore/backup-restore),
 [AWS restore procedure](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-restoring-volume.html),
 and [GCP snapshot consistency](https://docs.cloud.google.com/compute/docs/disks/snapshot-best-practices).
@@ -244,3 +245,5 @@ four required attribution tags/labels. Stopped VMs, retained disks/snapshots and
 static IPs are not destroyed. Record total spend and check billing again after
 usage arrives. No destroy command was run here because nothing was provisioned.
 Keep both result files BLOCKED until the live evidence and teardown are complete.
+Retain foundation resources and state history; the runtime destroy must never
+target foundation state, the budget, OIDC provider or state-access roles.
