@@ -102,3 +102,21 @@ CI in `public-gists-parser` publishes `ghcr.io/santoshkatageri/public-gists-pars
 Updater picks the newest `sha-*` tag and commits it to `envs/local-dev/kustomization.yaml`; Argo CD syncs
 it. Image Updater needs the Secret `argocd/ship-boring-ops-writeback`, an SSH deploy key with write access
 to this repository. The key is created out of band and never committed.
+
+## Mealie (local validation and AWS preprod)
+
+Mealie is prepared as a separate Kubernetes application using the upstream
+release image. Its shared base is in `apps/mealie/base`; standalone overlays are
+`envs/local-dev/mealie` and `envs/preprod/mealie`. Both use a single SQLite writer
+and persistent storage; preprod stays on the permanent On-Demand K3s node.
+
+```bash
+kustomize build envs/local-dev/mealie
+kustomize build envs/preprod/mealie
+```
+
+Deployment is explicit: the existing local-dev root application does not
+automatically install Mealie. Optional manually synced Argo CD applications live
+in `argocd-apps/mealie`. See [the Mealie runbook](docs/runbooks/mealie.md) for
+validation, context-specific deployment, first login, storage, backups and
+retained-data behavior. No AWS provisioning or foundation teardown is included.

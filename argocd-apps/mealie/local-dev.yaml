@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: mealie-local-dev
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/santoshkatageri/ship-boring-ops.git
+    targetRevision: main
+    path: envs/local-dev/mealie
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: mealie-local-dev
+  # Opt in explicitly after merge. No automatic sync or deletion finalizer.
+  syncPolicy:
+    syncOptions:
+      - FailOnSharedResource=true

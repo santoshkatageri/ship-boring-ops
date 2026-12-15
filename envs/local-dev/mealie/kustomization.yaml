@@ -1,0 +1,26 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: mealie-local-dev
+resources:
+  - ../../../apps/mealie/base
+patches:
+  - target:
+      kind: Namespace
+      name: mealie
+    patch: |-
+      - op: replace
+        path: /metadata/name
+        value: mealie-local-dev
+  - target:
+      kind: PersistentVolumeClaim
+      name: mealie-data
+    patch: |-
+      - op: add
+        path: /spec/storageClassName
+        value: standard
+labels:
+  - pairs:
+      kubenivarak.io/environment: local-dev
+      kubenivarak.io/role: development
+    includeSelectors: false
+    includeTemplates: true

@@ -1,0 +1,34 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: mealie-preprod
+resources:
+  - ../../../apps/mealie/base
+patches:
+  - target:
+      kind: Namespace
+      name: mealie
+    patch: |-
+      - op: replace
+        path: /metadata/name
+        value: mealie-preprod
+  - target:
+      kind: PersistentVolumeClaim
+      name: mealie-data
+    patch: |-
+      - op: add
+        path: /spec/storageClassName
+        value: local-path
+  - target:
+      kind: Deployment
+      name: mealie
+    patch: |-
+      - op: add
+        path: /spec/template/spec/nodeSelector
+        value:
+          capacity: on-demand
+labels:
+  - pairs:
+      kubenivarak.io/environment: preprod
+      kubenivarak.io/role: preprod
+    includeSelectors: false
+    includeTemplates: true
