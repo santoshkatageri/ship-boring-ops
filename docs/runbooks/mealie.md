@@ -3,7 +3,10 @@
 Mealie is the selected application for this deployment, replacing the proposed
 MicroBank work. Application source/builds remain upstream; this repository owns
 Kubernetes configuration. Existing public-gists-parser environments and AWS
-foundation/K3s branches are independent.
+foundation/K3s branches are independent. The [India adoption roadmap](../roadmaps/mealie-india.md)
+uses upstream Mealie and its own UI for an English-first regional-content pilot,
+then plans localisation and validated dietitian/AI extensions. Those extensions
+are not implemented by the deployment manifests.
 
 ## Deployment contract
 

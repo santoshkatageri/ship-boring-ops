@@ -120,3 +120,9 @@ automatically install Mealie. Optional manually synced Argo CD applications live
 in `argocd-apps/mealie`. See [the Mealie runbook](docs/runbooks/mealie.md) for
 validation, context-specific deployment, first login, storage, backups and
 retained-data behavior. No AWS provisioning or foundation teardown is included.
+
+The [India adoption roadmap](docs/roadmaps/mealie-india.md) selects upstream
+Mealie and its own UI for the first pilot. It sequences authorised regional
+content/measurements, localisation, existing AI import evaluation and later
+dietitian extensions, with acceptance evidence and effort ranges. These are
+planned capabilities; only the deployment preparation is implemented.
