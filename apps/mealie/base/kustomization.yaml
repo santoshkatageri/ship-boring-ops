@@ -1,0 +1,31 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: mealie
+resources:
+  - namespace.yaml
+  - deployment.yaml
+  - service.yaml
+  - storage.yaml
+  - networkpolicy.yaml
+configMapGenerator:
+  - name: mealie-config
+    literals:
+      - ALLOW_SIGNUP=false
+      - ALLOW_PASSWORD_LOGIN=true
+      - API_DOCS=false
+      - API_PORT=9000
+      - API_HOST=0.0.0.0
+      - BASE_URL=http://localhost:9925
+      - DB_ENGINE=sqlite
+      - PUID=911
+      - PGID=911
+      - TZ=Asia/Kolkata
+      - UVICORN_WORKERS=1
+      - HOST_IP=
+      - MAX_UPLOAD_SIZE_MB=50
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: mealie
+      app.kubernetes.io/managed-by: kustomize
+    includeSelectors: false
+    includeTemplates: true
